@@ -1,0 +1,26 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "soccer": {
+      "teams": {
+        "$code": {
+          ".write": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.exists() && (!data.exists() || data.child('key').val() === newData.child('key').val())",
+          ".validate": "newData.hasChildren(['key', 'pub'])",
+          "key": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{32}$/)" },
+          "pub": {
+            ".read": true,
+            ".validate": "newData.hasChildren(['v', 'nick', 'team', 'data', 'at'])",
+            "v": { ".validate": "newData.isNumber()" },
+            "nick": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 576" },
+            "team": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3}$/)" },
+            "data": { ".validate": "newData.isString() && newData.val().length <= 3000" },
+            "at": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

@@ -149,3 +149,6 @@ dialog.club{max-width:980px;padding:0;height:94vh}dialog.club[open]{display:flex
 .cnd{display:grid;grid-template-columns:auto 1fr 32px;gap:12px;align-items:center;margin-bottom:12px;font-size:14px}.cnd b{font-size:18px;text-align:right}.cnd .bb i{background:#1f9d57}.cnd .bb i.lo{background:#e08a00}.cnd .bb i.vlo{background:#d23b2f}
 #tip:empty,#sp:empty{display:none}
 .cm{margin:0;padding:8px 12px;font-size:13.5px}
+/* 친구 팀 */
+.pals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:14px}.pals section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;align-self:start}.pals h2{margin:0 0 8px}.pals h3{margin:18px 0 6px}
+.code{display:flex;align-items:center;gap:14px;margin:10px 0 14px}.code b{font-size:36px;letter-spacing:.14em}#pf{display:grid;gap:10px;justify-items:start}#pi{font:inherit;font-size:28px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;width:100%;max-width:260px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;box-sizing:border-box}#pi::placeholder{color:#b8c2bb}.ck{display:flex;gap:8px;align-items:center}.ck input{width:20px;height:20px}.pf1{grid-template-columns:1fr auto}

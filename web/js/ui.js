@@ -9,13 +9,13 @@
   const ROLE = { GK: '골키퍼', CB: '중앙 수비', LB: '왼쪽 수비', RB: '오른쪽 수비', DM: '수비형 미드필더', CM: '미드필더', AM: '공격형 미드필더', LW: '왼쪽 공격', RW: '오른쪽 공격', ST: '공격수' };
   const ATTR = { pac: '속도', sho: '슛', pas: '패스', def: '수비', sta: '체력', gk: '골키핑' };
   const OPT = { mentality: ['성향', ['수비적', '균형', '공격적']], press: ['압박', ['약하게', '보통', '강하게']], passing: ['패스', ['짧게', '균형', '길게']] };
-  const S = { me: null, op: null, tac: null, speed: 1, names: false, mode: 'friendly', side: 0, season: null }; let loop = 0;
+  const S = { me: null, op: null, tac: null, speed: 1, names: false, mode: 'friendly', side: 0, season: null, pal: null }; let loop = 0;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const on = FMView.textOn;
   const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b); };
   const won = v => { const m = Math.round(v / 1e4), e = Math.floor(m / 1e4), r = m % 1e4; return (e ? e + '억 ' : '') + (r ? r.toLocaleString() + '만 ' : '') + '유로'; };
   const PHOTO = !document.documentElement.hasAttribute('data-nophoto'); // 인터넷판은 사진 없이 등번호만 (tools/build_web.py)
-  const av = p => `<span class="av${p.legend ? ' lg' : ''}" style="--tc:${TM[p.team].c1};--tx:${on(TM[p.team].c1)}">${p.no}${PHOTO ? `<img src="photos/${p.id}.jpg" alt="" draggable="false" onerror="this.remove()">` : ''}</span>`;
+  const av = p => `<span class="av${p.legend ? ' lg' : ''}" style="--tc:${TM[p.team].c1};--tx:${on(TM[p.team].c1)}">${p.no}${PHOTO ? `<img src="photos/${p.pic || p.id}.jpg" alt="" draggable="false" onerror="this.remove()">` : ''}</span>`;
   const power = t => League.power(t.id);
   const store = { get(k) { try { return JSON.parse(localStorage.getItem('fm.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('fm.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const home = () => TM[S.side ? S.op : S.me], away = () => TM[S.side ? S.me : S.op];
@@ -74,13 +74,13 @@
     if (pickOp) { $('[data-a=back]').onclick = () => select(); $('[data-a=rand]').onclick = () => { const l = TEAMS.filter(t => t.id !== S.me); go(l[Math.floor(Math.random() * l.length)].id); }; }
   }
   function load(id) {
-    const s = (S.mode === 'league' && store.get('ltac.' + id)) || store.get('tac.' + id), ok = s && FM.FORMATIONS[s.formation] && Array.isArray(s.xi) && s.xi.length === 11 && Array.isArray(s.bench);
+    const s = ((S.mode === 'league' || S.pal) && store.get('ltac.' + id)) || store.get('tac.' + id), ok = s && FM.FORMATIONS[s.formation] && Array.isArray(s.xi) && s.xi.length === 11 && Array.isArray(s.bench);
     return ok ? mend(s, id) : Object.assign({ formation: TM[id].formation, mentality: 1, press: 1, passing: 1 }, FM.autoPick(SQ[id], TM[id].formation));
   }
 
   /** 떠난 선수의 자리만 남은 선수 중 가장 알맞은 선수로 채운다 */
   function mend(s, id) {
-    const seen = {}, keep = q => BY[q] && BY[q].team === id && !seen[q] ? (seen[q] = 1, q) : null, xi = s.xi.map(keep), bench = s.bench.map(keep).filter(Boolean).slice(0, 9), free = () => SQ[id].filter(p => !xi.includes(p.id));
+    const seen = {}, keep = q => BY[q] && SQ[id].includes(BY[q]) && !seen[q] ? (seen[q] = 1, q) : null, xi = s.xi.map(keep), bench = s.bench.map(keep).filter(Boolean).slice(0, 9), free = () => SQ[id].filter(p => !xi.includes(p.id));
     FM.FORMATIONS[s.formation].forEach((q, i) => { if (!xi[i]) xi[i] = free().sort((a, b) => b.ovr * FM.fit(b, q.role) - a.ovr * FM.fit(a, q.role))[0].id; });
     const out = bench.filter(q => !xi.includes(q)), rest = free().filter(p => !out.includes(p.id)).sort((a, b) => b.ovr - a.ovr), gk = p => p.roles[0] === 'GK';
     while (out.length < 9) { const i = out.some(q => gk(BY[q])) ? rest.findIndex(p => !gk(p)) : rest.findIndex(gk); out.push(rest.splice(Math.max(i, 0), 1)[0].id); }
@@ -141,8 +141,8 @@
     cancelAnimationFrame(loop); const me = TM[S.me], op = TM[S.op]; theme(me); $('#crumb').textContent = (S.mode === 'league' ? `${S.season.round + 1}라운드, ` : '') + `${home().name} 대 ${away().name}`;
     app.innerHTML = `<div class="row"><h1>${josa(op.name, '과', '와')}의 경기 준비</h1><span class="sp"></span><button class="btn" data-a="op">${S.mode === 'league' ? '리그로 돌아가기' : '상대 바꾸기'}</button><button class="btn" data-a="auto">자동 선발</button><button class="btn main" data-a="go">경기 시작</button></div>${S.mode === 'league' ? '<p class="dim" style="margin:0 0 10px">막대는 남은 체력이에요. 많이 뛴 선수는 쉬게 하면 회복해요. 자동 선발은 체력까지 보고 뽑아요.</p>' : ''}<div id="bd"></div>`;
     if (S.mode !== 'league') S.seed = Math.floor(Math.random() * 4294967296);
-    const save = () => store.set((S.mode === 'league' ? 'ltac.' : 'tac.') + S.me, S.tac); const b = board($('#bd'), S.tac, null, save, rival());
-    $('[data-a=op]').onclick = () => S.mode === 'league' ? hub() : select('op');
+    const save = () => S.pal || store.set((S.mode === 'league' ? 'ltac.' : 'tac.') + S.me, S.tac); const b = board($('#bd'), S.tac, null, save, rival());
+    $('[data-a=op]').onclick = () => S.mode === 'league' ? hub() : S.pal ? pals() : select('op');
     $('[data-a=auto]').onclick = () => { Object.assign(S.tac, FM.autoPick(SQ[S.me], S.tac.formation, conds())); save(); b.draw(); };
     $('[data-a=go]').onclick = () => { save(); play(); };
   }
@@ -163,7 +163,8 @@
     const l = c.map((v, i) => Math.abs(v) < .25 ? '' : `<li class="${v > 0 ? 'up' : 'dn'}"><b>${v > 0 ? '통했어요' : '아쉬워요'}</b> ${txt[i][v > 0 ? 0 : 1]}</li>`).filter(Boolean);
     return `<div class="rev"><h3>전술 돌아보기</h3>${l.length ? `<ul>${l.join('')}</ul>` : '<p>양 팀 전술이 팽팽했어요.</p>'}</div>`;
   }
-  const rival = () => { // 이번 상대의 전술. 리그는 경기마다 정해져 있고, 친선은 경기 준비에 들어올 때 정한다
+  const rival = () => S.pal ? { name: TM.pal.name, mentality: S.pal.mentality, press: S.pal.press, passing: S.pal.passing } : aiRival();
+  const aiRival = () => { // 이번 상대의 전술. 리그는 경기마다 정해져 있고, 친선은 경기 준비에 들어올 때 정한다
     const a = League.aiSide(S.op, S.me, S.mode === 'league' ? League.matchSeed(S.season, S.season.round, League.myIndex(S.season)) : S.seed, conds());
     return { name: TM[S.op].name, mentality: a.mentality, press: a.press, passing: a.passing };
   };
@@ -177,7 +178,7 @@
   /* ---------- 경기 ---------- */
   function play() {
     const op = TM[S.op], H = home(), A = away(), K = FMView.kits(H, A), mine = S.side, league = S.mode === 'league';
-    const my = Object.assign({ players: SQ[S.me], ai: false, energy: conds() }, S.tac), ai = Object.assign(League.aiSide(op.id, S.me, 0, conds()), rival());
+    const my = Object.assign({ players: SQ[S.me], ai: false, energy: conds() }, S.tac), ai = S.pal ? Object.assign({ players: SQ.pal, ai: true }, S.pal.tac) : Object.assign(League.aiSide(op.id, S.me, 0, conds()), rival());
     if (op.id === 'leg') { const l = allStars(); Object.assign(ai, { players: l }, FM.autoPick(l, op.formation)); }
     const M = FM.Match({ seed: league ? League.matchSeed(S.season, S.season.round, League.myIndex(S.season)) : Math.floor(Math.random() * 4294967296), sides: mine ? [ai, my] : [my, ai] });
     window.__match = M; // 점검용
@@ -281,24 +282,63 @@
       ${review(M)}<div class="res"><button class="card" style="margin:0" data-info="${best}">${av(BY[best])}<div><span class="dim">오늘의 선수</span><h2>${esc(BY[best].name)}</h2><span>${TM[BY[best].team].name}, 평점 ${rate(best).toFixed(1)}</span></div></button><div class="stats">${statRows(M)}</div>${tbl(H, 0)}${tbl(A, 1)}</div>`;
     scrollTo(0, 0);
     if (league) { $('[data-a=hub]').onclick = hub; return; }
-    $('[data-a=op]').onclick = () => select('op'); $('[data-a=tc]').onclick = tactics; $('[data-a=re]').onclick = play; scrollTo(0, 0);
+    $('[data-a=op]').onclick = () => S.pal ? pals() : select('op'); $('[data-a=tc]').onclick = tactics; $('[data-a=re]').onclick = play; scrollTo(0, 0);
   }
 
   /* ---------- 첫 화면 ---------- */
   function start() {
     cancelAnimationFrame(loop); theme(null); $('#crumb').textContent = '';
-    const q = League.upgrade(store.get('season')), ok = League.valid(q); roster(null); S.season = ok ? q : null;
+    const q = League.upgrade(store.get('season')), ok = League.valid(q); S.pal = null; roster(null); S.season = ok ? q : null;
     const t = ok && TM[q.me], rank = ok && League.table(q).findIndex(r => r.id === q.me) + 1;
     app.innerHTML = `<h1>${ok ? '감독님, 다시 오셨네요' : '감독님, 어떤 경기를 할까요?'}</h1>${q && !ok ? `<p class="dim">리그가 ${TEAMS.length}팀으로 바뀌어 예전 리그는 이어서 할 수 없어요. 새 리그를 시작해 주세요.</p>` : ''}<div class="menu">
       ${ok ? `<button class="team big" data-a="go" style="--tc:${t.c1};--tc2:${t.c2};--tx:${on(t.c1)}"><small>리그 이어하기</small><b>${t.name}</b><span>${q.no}번째 시즌, ${q.market ? '이적 시장 진행 중' : League.done(q) ? `최종 ${rank}위` : q.round ? `${q.round}라운드까지 마침, 현재 ${rank}위` : '개막 전'}</span></button>` : ''}
       <button class="opt" data-a="new"><b>새 리그 시작</b><span>${TEAMS.length}팀이 홈과 원정으로 두 번씩, ${League.ROUNDS}라운드를 치러요. 시작 자금은 ${won(Market.START)}예요.</span></button>
       <button class="opt" data-a="fr"><b>친선 경기</b><span>원하는 두 팀으로 한 판만 해요. 리그에는 영향이 없어요.</span></button>
+      <button class="opt" data-a="pal"><b>친구 팀과 경기</b><span>내 팀을 코드로 만들어 친구에게 주고, 친구 코드로 친구가 키운 팀과 경기해요.</span></button>
       <button class="opt" data-a="mv"><b>저장 옮기기</b><span>하던 리그를 파일로 만들어 다른 컴퓨터나 휴대폰에서 이어서 해요.</span></button></div>`;
     if (ok) $('[data-a=go]').onclick = hub;
     const fresh = () => { S.mode = 'league'; select(); };
     $('[data-a=new]').onclick = () => ok ? ask('새 리그를 시작할까요?', `${t.name}의 ${q.no}번째 시즌 기록이 지워지고 되돌릴 수 없어요.`, '지우고 새로 시작', fresh) : fresh();
     $('[data-a=fr]').onclick = () => { S.mode = 'friendly'; select(); };
     $('[data-a=mv]').onclick = () => move(ok ? q : null);
+    $('[data-a=pal]').onclick = () => ok ? pals() : ask('먼저 내 팀이 필요해요', '리그를 시작해 팀을 고르면 그 팀으로 친구와 경기할 수 있어요.', '리그 시작', fresh);
+  }
+
+  /* ---------- 친구 팀과 경기 ---------- */
+  const WHY = { net: '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.', deny: '서버가 허락하지 않았어요. 선생님이나 부모님께 알려 주세요.', none: '그런 코드의 팀이 없어요. 글자를 다시 확인해 주세요.', bad: '이 팀은 불러올 수 없어요. 친구에게 코드를 다시 만들어 달라고 해 주세요.', old: '게임이 새로 바뀌었어요. 새로고침한 다음 다시 해 주세요.' };
+  function pals() {
+    cancelAnimationFrame(loop); const s = S.season; S.mode = 'friendly'; S.me = s.me; S.side = 0; S.pal = {}; S.op = null; roster(s); theme(TM[s.me]); $('#crumb').textContent = '친구 팀과 경기';
+    let nick = store.get('nick'); if (!Number.isInteger(nick) || nick < 0 || nick >= Net.NICKS) { nick = Net.rnd(Net.NICKS); store.set('nick', nick); }
+    const mine = () => { const q = store.get('mycode'); return q && Net.okCode(String(q.code)) && typeof q.key === 'string' ? q : null; }, old = (store.get('pals') || []).filter(q => q && Net.okCode(String(q.code)) && typeof q.name === 'string');
+    app.innerHTML = `<div class="row"><h1>친구 팀과 경기</h1><span class="sp"></span><button class="btn" data-a="home">처음으로</button></div><p class="dim">모두 체력 100으로 시작하고, 리그 기록과 돈은 바뀌지 않아요. 친구 팀은 컴퓨터가 감독해요.</p>
+      <div class="pals"><section><h2>내 팀 코드</h2><p>별명 <b id="nk"></b> <button class="btn" data-a="nk">다른 별명</button></p><div id="cd"></div><button class="btn main" data-a="up"></button><p class="dim">선수단과 전술, 별명만 서버에 올라가요. 코드를 아는 사람은 누구나 이 팀과 경기할 수 있어요.</p><p class="note" id="um" role="status" hidden></p></section>
+      <section><h2>친구 코드로 경기하기</h2><form id="pf"><label for="pi">친구에게 받은 6글자</label><input id="pi" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QP"><label class="ck"><input type="checkbox" id="nl" ${S.noLeg ? 'checked' : ''}> 두 팀 모두 레전드 없이</label><button class="btn main">친구 팀 불러오기</button></form><p class="note" id="pm" role="status" hidden></p>
+      ${old.length ? `<h3>전에 만난 팀</h3><div class="list">${old.map(q => `<button class="pl pf1" data-code="${q.code}"><b>${esc(q.name)}</b><span class="dim num">${q.code}</span></button>`).join('')}</div>` : ''}</section></div>`;
+    const tell = (id, t) => { const m = $(id); if (m) { m.textContent = t; m.hidden = !t; } }, up = $('[data-a=up]');
+    const show = () => { const q = mine(); $('#nk').textContent = Net.nick(nick); $('#cd').innerHTML = q ? `<div class="code"><b class="num">${q.code}</b><button class="btn" data-a="cp">복사</button></div>` : ''; up.textContent = q ? '지금 팀으로 바꿔 올리기' : '내 팀 코드 만들기'; if (q) $('[data-a=cp]').onclick = () => navigator.clipboard.writeText(q.code).then(() => tell('#um', '코드를 복사했어요. 친구에게 보내 주세요.'), () => tell('#um', '복사하지 못했어요. 코드를 직접 적어 주세요.')); };
+    show(); $('[data-a=home]').onclick = start;
+    $('[data-a=nk]').onclick = () => { nick = Net.rnd(Net.NICKS); store.set('nick', nick); show(); if (mine()) tell('#um', '새 별명은 팀을 다시 올리면 친구에게 보여요.'); };
+    up.onclick = async () => {
+      up.disabled = true; tell('#um', '올리는 중이에요.'); const had = mine();
+      try { const q = await Net.upload(s.me, SQ[s.me], load(s.me), nick, had); store.set('mycode', q); if (!up.isConnected) return; show(); tell('#um', had ? '지금 팀으로 바꿨어요. 코드는 그대로예요.' : '코드를 만들었어요. 친구에게 알려 주세요.'); } catch (e) { tell('#um', WHY[e.why] || WHY.net); }
+      up.disabled = false;
+    };
+    const meet = async raw => {
+      const code = Net.clean(raw), b = $('#pf button'); if (!Net.okCode(code)) return tell('#pm', '코드는 6글자예요. I, O, 0, 1은 쓰지 않아요.');
+      b.disabled = true; tell('#pm', '친구 팀을 불러오는 중이에요.'); S.noLeg = $('#nl').checked;
+      try { const q = await Net.fetchTeam(code); if (!b.isConnected) return; enter(q, code, old); } catch (e) { tell('#pm', e.why ? WHY[e.why] : WHY.bad); b.disabled = false; }
+    };
+    $('#pf').onsubmit = e => { e.preventDefault(); meet($('#pi').value); }; $$('.pf1').forEach(b => b.onclick = () => meet(b.dataset.code)); scrollTo(0, 0);
+  }
+  /** 불러온 팀을 'pal' 팀으로 세운다. 같은 선수가 두 팀에 있을 수 있어서 친구 쪽 선수는 번호표(id)를 따로 붙인다 */
+  function enter(q, code, old) {
+    const id = k => 'pal_' + k, no = p => !(S.noLeg && p.legend);
+    TM.pal = Object.assign({}, q.team, { id: 'pal', name: `${q.nick}의 ${q.team.name}`, formation: q.formation });
+    SQ.pal = q.players.filter(z => no(z.p)).map(z => BY[id(z.p.id)] = Object.assign({}, z.p, { id: id(z.p.id), pic: z.p.id, team: 'pal', no: z.no }));
+    SQ[S.me] = SQ[S.me].filter(no); S.op = 'pal';
+    const tac = mend({ formation: q.formation, mentality: q.mentality, press: q.press, passing: q.passing, xi: q.xi.map(id), bench: q.bench.map(id) }, 'pal');
+    S.pal = { mentality: q.mentality, press: q.press, passing: q.passing, tac }; S.tac = load(S.me);
+    store.set('pals', [{ code, name: TM.pal.name }].concat(old.filter(z => z.code !== code)).slice(0, 5)); tactics();
   }
 
   /* ---------- 저장 옮기기 ---------- */
@@ -349,7 +389,7 @@
   let saveOk = true;
   function saveSeason() { saveOk = store.set('season', S.season); }
   function hub(justPlayed) {
-    cancelAnimationFrame(loop); const s = S.season, me = TM[s.me]; S.mode = 'league'; S.me = s.me; roster(s); S.tac = load(s.me); theme(me);
+    cancelAnimationFrame(loop); const s = S.season, me = TM[s.me]; S.mode = 'league'; S.pal = null; S.me = s.me; roster(s); S.tac = load(s.me); theme(me);
     $('#crumb').textContent = `${me.name}, ${s.no}번째 시즌`; scrollTo(0, 0);
     if (s.market) return market();
     if (League.hasMine(s)) return others(s);
@@ -527,7 +567,7 @@
   $('#brand').onclick = start;
   $('#creditBtn').onclick = () => {
     if (!PHOTO) {
-      dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>게임 안내</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><p>공부하면서 즐기려고 만든 무료 팬 게임이에요. 구단, 선수, 리그와 아무 관계가 없고 돈을 받지 않아요.</p><p>능력치와 몸값은 게임을 위해 정한 값이고 공식 기록이 아니에요.</p><p>게임 기록은 이 기기의 브라우저에만 저장돼요. 이름이나 이메일 같은 개인정보는 받지 않아요.</p>`;
+      dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>게임 안내</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><p>공부하면서 즐기려고 만든 무료 팬 게임이에요. 구단, 선수, 리그와 아무 관계가 없고 돈을 받지 않아요.</p><p>능력치와 몸값은 게임을 위해 정한 값이고 공식 기록이 아니에요.</p><p>게임 기록은 이 기기의 브라우저에 저장돼요. 팀 코드를 만들 때만 선수단과 전술, 골라 쓰는 별명이 서버에 올라가요. 이름이나 이메일은 받지 않아요.</p>`;
       $('[data-a=x]', dlg).onclick = () => dlg.close(); dlg.showModal(); return;
     }
     const link = (u, t) => /^https?:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
