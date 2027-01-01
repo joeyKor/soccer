@@ -268,3 +268,5 @@ body:has(.pk-top) #top{display:none}#app:has(.pk-top) #pu{display:none}.pk-top{f
 .en-q{min-height:0;margin:4px auto 8px;gap:4px}.en-p{padding:14px 12px 142px}.gl2{top:auto;bottom:0;border-top:5px solid #fff;border-bottom:0}.shoot2{bottom:60px}
 .sy-e p{padding:1px 0;font-size:21px}.sy{display:flex;flex-direction:column;margin-top:6px}.sy .how{order:9;margin:12px 0 0}.sy-q{margin-top:10px}
 }
+.sy-q[hidden]{display:none}.sy-h p{margin:0;white-space:nowrap}.sy-h p+p{margin-top:6px}.sy-h b{color:#b25407}.sy-h input,body.kb .sy-h input{width:68px}
+@media(max-width:760px){.sy-h input,body.kb .sy-h input{width:58px}}

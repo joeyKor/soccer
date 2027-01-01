@@ -11,7 +11,7 @@
   const touch = () => matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && innerWidth <= 900 || /Android|iPhone|iPad/i.test(navigator.userAgent);
   const grab = e => { e.focus({ preventScroll: true }); fitKeys(); };
   function fitKeys() {
-    const e = document.activeElement, on = !!e && ['sa', 'hi', 'ei'].includes(e.id) && !e.disabled && touch(), B = document.body, was = B.className; if (Math.abs(vv.width - wide) > 40) { wide = vv.width; tall = 0; }
+    const e = document.activeElement, on = !!e && ['sa', 'hi', 'ei', 'h0', 'h1', 'h2', 'h3'].includes(e.id) && !e.disabled && touch(), B = document.body, was = B.className; if (Math.abs(vv.width - wide) > 40) { wide = vv.width; tall = 0; }
     tall = Math.max(tall, vv.height); const seen = on && tall - vv.height > 120;
     if (on) for (const [k, v] of [['--vt', vv.offsetTop], ['--vl', vv.offsetLeft], ['--vw', vv.width], ['--vh', vv.height]]) B.style.setProperty(k, (v || 0) + 'px');
     B.classList.toggle('kb', on); B.classList.toggle('seen', seen); B.classList.toggle('low', on && (!seen || vv.height < 340));
@@ -97,19 +97,19 @@
 
   /* ---------- 심볼 로직 ---------- */
   function symbol() {
-    const Q = Y.round(FM.makeRng(C.seed())), log = []; let n = 0, tries = 0, sum = 0; // log: 2 한 번에, 1 힌트를 보고, 0 못 맞힘
+    const Q = Y.round(FM.makeRng(C.seed())), log = []; let n = 0, tries = 0, sum = 0, own = null; // own: 내가 고른 수로 만든 예시. log: 2 한 번에, 1 힌트를 보고, 0 못 맞힘
     C.app.innerHTML = `${head('심볼 로직', '그만하기')}<p class="note" id="pu"></p><div class="sy"><div class="row pk-top"><span id="pn"></span><span class="sp"></span><span class="pk-pips" id="pp"></span></div>
       <p class="how">예시를 보고 기호가 어떤 계산인지 알아내세요. 기호는 늘 같은 방법으로 계산해요.</p><div id="se" class="sy-e"></div>
-      <form id="sf" class="sy-q"><label for="sa" id="sq"></label><input id="sa" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="?"><button class="btn main">확인</button></form>
+      <form id="sf" class="sy-q"><label for="sa" id="sq"></label><input id="sa" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="?"><button class="btn main">확인</button></form><form id="sh" class="sy-q sy-h" hidden></form>
       <p id="say" role="status"></p><div id="sx"></div><div class="row"><button class="btn" data-a="gu">모르겠어요</button><button class="btn main shoot" data-a="nx" hidden>다음</button></div></div>`;
     $('[data-a=bk]').onclick = math; const inp = $('#sa'), ok = $('#sf .btn'), gu = $('[data-a=gu]'), nx = $('[data-a=nx]');
     const say = (t, c) => { $('#say').className = 'msg' + (c ? ' ok' : ''); $('#say').textContent = t; };
     function draw() {
       const p = Q[n], l = Y.LEVELS[p.lv]; $('#pu').textContent = purse('sy'); $('#pn').innerHTML = `${n + 1}번 문제, <b class="sl${p.lv}">${l.name}</b> ${C.won(l.prize)}`;
       $('#pp').innerHTML = Q.map((_, i) => `<i class="${log[i] === undefined ? '' : log[i] ? 'o' : 'x'}"></i>`).join('');
-      $('#se').innerHTML = p.syms.map(s => `<div>${s.ex.slice(0, tries ? 4 : 3).map(([a, b, v], i) => `<p class="${i === 3 ? 'new' : ''}">${a} <b>${s.m}</b> ${b} = <span>${v}</span></p>`).join('')}</div>`).join(''); $('#sq').textContent = `${p.ask} =`;
+      $('#se').innerHTML = p.syms.map((s, k) => `<div>${s.ex.slice(0, 3).concat(tries ? [own ? own[k] : s.ex[3]] : []).map(([a, b, v], i) => `<p class="${i === 3 ? 'new' : ''}">${a} <b>${s.m}</b> ${b} = <span>${v}</span></p>`).join('')}</div>`).join(''); $('#sq').textContent = `${p.ask} =`;
     }
-    function next() { tries = 0; inp.value = ''; inp.disabled = ok.disabled = false; gu.hidden = false; nx.hidden = true; $('#sx').innerHTML = ''; draw(); say('규칙을 찾아 답을 써 보세요.', 1); grab(inp); }
+    function next() { tries = 0; own = null; inp.value = ''; inp.disabled = ok.disabled = false; gu.hidden = false; nx.hidden = true; $('#sx').innerHTML = ''; draw(); say('규칙을 찾아 답을 써 보세요.', 1); grab(inp); }
     function close(res) {
       const p = Q[n], got = res ? C.reward(Y.LEVELS[p.lv].prize / (res === 2 ? 1 : 2), '심볼 로직 상금', 'sy') : 0; log[n] = res; sum += got; tries = 1; draw(); $$('#se .new').forEach(e => e.classList.remove('new'));
       inp.value = p.ans; inp.disabled = ok.disabled = true; gu.hidden = true; nx.hidden = false; nx.textContent = n < Q.length - 1 ? '다음' : '결과 보기';
@@ -121,7 +121,26 @@
       if (+v === Q[n].ans) return close(tries ? 1 : 2); if (tries) return close(0);
       tries = 1; draw(); say(`${v}${has(v, '은', '는')} 아니에요. 예시를 하나 더 줄게요. 이번에 맞히면 상금의 절반을 받아요.`); inp.select();
     };
-    gu.onclick = () => { if (tries) return close(0); tries = 1; draw(); say('예시를 하나 더 줄게요. 이번에 맞히면 상금의 절반을 받아요.', 1); grab(inp); };
+    /* 모르겠어요를 처음 누르면 아이가 고른 두 수로 예시를 만들어 준다 */
+    const pf = $('#sh'), picking = () => !pf.hidden;
+    function pick() {
+      const p = Q[n], box = (i, t) => `<input id="h${i}" type="text" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="${t}">`;
+      pf.innerHTML = `<div>${p.syms.map((s, i) => `<p>${box(i * 2, `${s.m} 앞 수`)} <b>${s.m}</b> ${box(i * 2 + 1, `${s.m} 뒤 수`)} = ?</p>`).join('')}</div><button class="btn main">보기</button>`;
+      $('#sf').hidden = true; pf.hidden = false; gu.textContent = '대신 골라 주세요'; say(`알고 싶은 두 수를 ${p.syms.length > 1 ? '기호마다 ' : ''}넣어 보세요. 답을 보여 줄게요.`, 1); grab($('#h0'));
+    }
+    function shown(l) {
+      own = l; tries = 1; pf.hidden = true; $('#sf').hidden = false; gu.textContent = '모르겠어요'; draw(); say(`${l ? '고른 수로 만든 예시예요' : '예시를 하나 더 줄게요'}. 이번에 맞히면 상금의 절반을 받아요.`, 1); grab(inp);
+    }
+    pf.onsubmit = e => {
+      e.preventDefault(); if (!picking()) return; const p = Q[n], f = [...pf.querySelectorAll('input')], no = f.find(x => !x.value.trim()); if (no) return grab(no);
+      const got = []; for (let i = 0; i < p.syms.length; i++) {
+        const [a, b] = [f[i * 2], f[i * 2 + 1]].map(x => /^\d+$/.test(x.value.trim()) ? +x.value : NaN), r = Y.probe(p, i, a, b);
+        if (r.why) { say({ num: '1부터 99까지의 수를 넣어 주세요.', same: '이미 예시에 있는 두 수예요. 다른 수를 넣어 보세요.', ask: '문제를 푸는 데 쓰는 두 수는 안 돼요. 다른 수를 넣어 보세요.', no: `${p.syms[i].m}${p.syms.length > 1 ? ' 기호' : ''}에는 넣을 수 없는 두 수예요. 예시의 두 수가 어떤 사이인지 보고 다시 골라 보세요.` }[r.why]); grab(f[i * 2]); return f[i * 2].select(); }
+        got.push([a, b, r.v]);
+      }
+      shown(got);
+    };
+    gu.onclick = () => tries ? close(0) : picking() ? shown(null) : pick();
     nx.onclick = () => {
       if (++n < Q.length) return next(); const good = log.filter(x => x).length;
       C.app.innerHTML = `${head(`${Q.length}문제 중 ${good}문제 정답!`, '뒤로')}<p class="note">${sum ? `상금 ${C.won(sum)}를 벌었어요. ` : ''}${purse('sy')}</p><div class="list sy-r">${Q.map((p, i) => `<div class="bk"><span><b>${Y.LEVELS[p.lv].name}</b> ${p.ask} = ${p.ans}<br><span class="dim">${p.syms.map(s => `${s.m} ${Y.rule(s.r)}`).join(', ')}</span></span><b class="${log[i] ? 'pos' : 'neg'}">${['못 맞힘', '힌트 보고 정답', '정답'][log[i]]}</b></div>`).join('')}</div><p><button class="btn main shoot" data-a="ag">한 판 더</button></p>`;

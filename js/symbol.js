@@ -72,13 +72,22 @@
       const fam = rs.map((r, i) => fits(r, sets[i].slice(0, 3))), line = (i, a, b) => `${a} ${marks[i]} ${b} = ${rs[i].t(a, b)} = ${rs[i].f(a, b)}`;
       if (!two) {
         const q = pair(rs[0], sets[0]); if (q[2] < 0 || fam[0].some(o => o.f(q[0], q[1]) !== q[2])) continue;
-        return { lv, type, syms: [{ m: marks[0], r: rs[0], ex: sets[0] }], ask: `${q[0]} ${marks[0]} ${q[1]}`, ans: q[2], steps: [line(0, q[0], q[1])] };
+        return { lv, type, syms: [{ m: marks[0], r: rs[0], ex: sets[0] }], ask: `${q[0]} ${marks[0]} ${q[1]}`, use: [[q[0], q[1]]], ans: q[2], steps: [line(0, q[0], q[1])] };
       }
       const a = int(2, 6), b = int(2, 6), c = int(2, 6), v = rs[0].f(a, b), w = rs[1].f(v, c); if (v < 2 || v > 30 || w < 1 || a === b) continue;
       if (fam[0].some(o => fam[1].some(u => u.f(o.f(a, b), c) !== w))) continue;
-      return { lv, syms: rs.map((r, i) => ({ m: marks[i], r, ex: sets[i] })), ask: `(${a} ${marks[0]} ${b}) ${marks[1]} ${c}`, ans: w, steps: [line(0, a, b), line(1, v, c)] };
+      return { lv, syms: rs.map((r, i) => ({ m: marks[i], r, ex: sets[i] })), ask: `(${a} ${marks[0]} ${b}) ${marks[1]} ${c}`, use: [[a, b], [v, c]], ans: w, steps: [line(0, a, b), line(1, v, c)] };
     }
   }
+  /** 아이가 고른 두 수로 i번째 기호의 예시를 만든다: { v } 또는 { why: num 범위 밖, same 이미 있는 예시, ask 문제의 수, no 이 규칙으로 계산할 수 없는 수 } */
+  function probe(p, i, a, b) {
+    const { r, ex } = p.syms[i], has = l => l.some(([x, y]) => x === a && y === b);
+    if (![a, b].every(x => Number.isInteger(x) && x >= 1 && x <= 99)) return { why: 'num' };
+    if (has(ex.slice(0, 3))) return { why: 'same' };
+    if (has([p.use[i]])) return { why: 'ask' };
+    if (r.on === 'gt' && a <= b || r.on === 'exact' && a % b) return { why: 'no' };
+    const v = r.f(a, b); return v < 0 ? { why: 'no' } : { v };
+  }
   const round = rng => { let last = null; return PLAN.map(lv => { const p = problem(lv, rng, last); last = p.type; return p; }); }; // 보통 두 문제는 서로 다른 유형
-  root.SymbolLogic = { LEVELS, PLAN, TYPES, problem, round, rule: r => r.name };
+  root.SymbolLogic = { LEVELS, PLAN, TYPES, problem, probe, round, rule: r => r.name };
 })(typeof window !== 'undefined' ? window : globalThis);
