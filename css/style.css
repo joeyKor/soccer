@@ -159,3 +159,6 @@ dialog.club{max-width:980px;padding:0;height:94vh}dialog.club[open]{display:flex
 #homeBtn{font:inherit;font-weight:800;color:var(--on1);background:none;border:2px solid currentColor;border-radius:8px;padding:6px 14px;min-height:40px;cursor:pointer;white-space:nowrap;flex:none}#homeBtn[hidden]{display:none}
 .nmg{margin:24px auto 0}.nmg h1{margin:0 0 16px}#nf{display:grid;gap:10px;justify-items:start;margin-bottom:14px}#ni{font:inherit;font-size:24px;font-weight:700;width:100%;max-width:320px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;box-sizing:border-box}
 #homeBtn:not([hidden])+#brand{display:none} /* 게임 이름은 홈 화면에서만 */
+/* 하루 횟수와 내기 */
+.today{margin:6px 0 14px;font-size:16px}.note#dy{margin:0 0 12px}section.bet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:12px 0}.bet p{margin:8px 0 0}.bet .row{margin-top:6px;gap:8px}.bet .up{color:#12743d}.bet .dn{color:#b3261e}
+.purse{background:#fff1cc;border-radius:10px;padding:10px 14px;margin:0 0 14px}.purse.w{background:#d8f3e2}.purse.l{background:#fbe0dd}

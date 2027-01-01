@@ -4,7 +4,7 @@
    방: soccer/rooms/코드/{h 방장, g 손님}. 각자 자기 칸에만 쓴다. */
 (function () {
   'use strict';
-  const D = 100, BEAT = 400, LOBBY = 3000, LOST = 25000, RATE = FM.TICKS / 90, KEY = 'fm.room', PROTO = 1;
+  const D = 100, BEAT = 400, LOBBY = 3000, LOST = 25000, RATE = FM.TICKS / 90, KEY = 'fm.room', PROTO = 2;
   const hash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; return h; };
   /** 게임 판이 같은지 보는 값: 능력치 전체와, 정해진 경기 하나를 돌린 결과 */
   let ver = '';
@@ -22,7 +22,7 @@
   /** 상대가 보낸 상태. 모양이 이상하면 null */
   function parse(s) {
     try {
-      const o = JSON.parse(s); if (!o || !Number.isFinite(o.q) || !tick(o.upto) || !Array.isArray(o.log) || o.log.length > 200 || !o.log.every(okCmd) || !Number.isInteger(o.seed)) return null;
+      const o = JSON.parse(s); if (!o || !Number.isFinite(o.q) || !tick(o.upto) || !Array.isArray(o.log) || o.log.length > 200 || !o.log.every(okCmd) || !Number.isInteger(o.seed)) return null; if (!Market.STAKES.includes(o.bet)) o.bet = 0;
       if (o.ver !== version()) return { q: o.q, old: true }; o.squad = Net.read(o.team); if (!o.squad) return null;
       if (o.tac !== undefined) { const t = Net.read(Object.assign({}, o.team, { data: o.tac })); if (!t) return null; o.tactic = t; }
       return o;
@@ -50,7 +50,7 @@
     };
     function hear(pub) {
       R.heard = performance.now(); if (!pub || typeof pub.s !== 'string') return; const o = parse(pub.s); if (!o || R.opp && o.q <= R.opp.q) return;
-      if (R.opp && R.opp.log && o.log) { const a = R.opp; if (o.log.length < a.log.length) return; if (a.tac !== undefined) { o.tac = a.tac; o.tactic = a.tactic; o.squad = a.squad; o.seed = a.seed; } } // 시작한 뒤에는 팀을 바꿀 수 없다
+      if (R.opp && R.opp.log && o.log) { const a = R.opp; if (o.log.length < a.log.length) return; o.bet = a.bet; o.noLeg = a.noLeg; if (a.tac !== undefined) { o.tac = a.tac; o.tactic = a.tactic; o.squad = a.squad; o.seed = a.seed; } } // 시작한 뒤에는 팀을 바꿀 수 없다
       R.opp = o; R.seen = performance.now(); pull(1 - R.side, o.log || []); tell();
     }
     function pull(side, log) { while (ptr[side] < log.length) pend[side].push(log[ptr[side]++]); }
@@ -100,14 +100,14 @@
   }
   const forget = () => { try { sessionStorage.removeItem(KEY); } catch (e) { /* 없음 */ } };
   const fail = why => Object.assign(new Error(why), { why });
-  const fresh = (team, noLeg) => ({ q: 0, ver: version(), team, noLeg: !!noLeg, seed: Net.rnd(4294967296), log: [], upto: 0 });
-  async function create(team, noLeg) {
-    for (let i = 0; i < 2; i++) { const R = Room(Net.newCode(), 'h', Net.newKey(), fresh(team, noLeg)); if (await first(R)) { R.listen(); return R; } } throw fail('deny');
+  const fresh = (team, noLeg, bet) => ({ q: 0, ver: version(), team, noLeg: !!noLeg, bet: bet || 0, seed: Net.rnd(4294967296), log: [], upto: 0 });
+  async function create(team, noLeg, bet) {
+    for (let i = 0; i < 2; i++) { const R = Room(Net.newCode(), 'h', Net.newKey(), fresh(team, noLeg, bet)); if (await first(R)) { R.listen(); return R; } } throw fail('deny');
   }
   async function first(R) { let t; const late = new Promise((_, no) => { t = setTimeout(() => no(fail('net')), 9000); }); try { return await Promise.race([R.send(), late]); } catch (e) { R.close(); throw e; } finally { clearTimeout(t); } }
-  async function join(code, team) {
+  async function join(code, team, money) {
     let d; try { const r = await fetch(`${Net.DB}rooms/${code}/h/pub.json`, { signal: AbortSignal.timeout(9000) }); if (r.status === 401) throw fail('deny'); if (!r.ok) throw 0; d = await r.json(); } catch (e) { throw e.why ? e : fail('net'); }
-    if (!d) throw fail('noroom'); const o = parse(d.s); if (!o) throw fail('badroom'); if (o.old) throw fail('old'); if (o.bye || o.end || o.solo !== undefined) throw fail('gone');
+    if (!d) throw fail('noroom'); const o = parse(d.s); if (!o) throw fail('badroom'); if (o.old) throw fail('old'); if (o.bye || o.end || o.solo !== undefined) throw fail('gone'); if (o.bet > money) throw fail('poor');
     const R = Room(code, 'g', Net.newKey(), fresh(team)); if (!await first(R)) throw fail('full'); R.listen(); return R;
   }
   /** 새로고침한 뒤 이어서 하기. 이어 갈 방이 없으면 null */

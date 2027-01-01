@@ -7,6 +7,15 @@
   const MIN = 20, MAX = 32, MIN_GK = 2, TRIES = 3, LEG_GAMES = 52, LEG_MAX = 3, START = 20000000, UNIT = 100000, M1 = 1000000;
   const GROUP = { GK: 'GK', CB: 'DF', LB: 'DF', RB: 'DF', DM: 'MF', CM: 'MF', AM: 'MF', LW: 'FW', RW: 'FW', ST: 'FW' }, NEED = { GK: 2, DF: 6, MF: 4, FW: 3 };
   const unit = v => Math.round(v / UNIT) * UNIT, group = p => GROUP[p.roles[0]];
+  /* 승리 상금: 시작할 때 돈을 미리 빼고, 이기면 낸 돈 + 상금, 비기면 낸 돈을 돌려준다. 중간에 나가면 진 것과 같다 */
+  const STAKES = [0, 1000000, 3000000, 5000000];
+  // [상대 전력 - 우리 전력, 이겼을 때 받는 배수]: 16팀을 1,400번 붙여서 잰 승률로 정했다
+  const ODDS = [[-15, .1], [-12, .2], [-9, .35], [-6, .6], [-3, .8], [0, 1], [3, 1.3], [6, 1.6], [9, 2.2], [12, 4]];
+  function odds(d) { if (d <= ODDS[0][0]) return ODDS[0][1]; for (let i = 1; i < ODDS.length; i++) if (d <= ODDS[i][0]) { const [a, x] = ODDS[i - 1], [b, y] = ODDS[i]; return x + (y - x) * (d - a) / (b - a); } return ODDS[ODDS.length - 1][1]; }
+  const reward = (stake, d) => stake ? Math.max(UNIT, unit(stake * odds(d))) : 0;
+  function bet(s, stake, gain, room) { delete s.bet; if (!STAKES.includes(stake) || !stake || s.money[s.me] < stake) return false; earn(s, 'bet', -stake, '승리 상금으로 낸 돈'); s.bet = { stake, gain, room: room || '' }; return true; }
+  /** d: 골 차이(우리 - 상대). 늘어난 돈을 돌려준다. 건 돈이 없으면 null */
+  function settle(s, d) { const b = s.bet; if (!b) return null; delete s.bet; if (d > 0) earn(s, 'bet', b.stake + b.gain, '승리 상금'); else if (d === 0) earn(s, 'bet', b.stake, '비겨서 돌려받음'); return d > 0 ? b.gain : d === 0 ? 0 : -b.stake; }
   const squad = t => PLAYERS.concat(LEGENDS).filter(p => p.team === t), own = t => PLAYERS.filter(p => p.team === t), byId = id => PLAYERS.find(p => p.id === id) || LEGENDS.find(p => p.id === id), form = t => TEAMS.find(q => q.id === t).formation;
   function hash(seed, text) { let h = (seed ^ 0x811C9DC5) >>> 0; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0; return FM.makeRng(h)(); }
 
@@ -138,5 +147,5 @@
   /** 시장을 닫고 다음 시즌을 만든다 */
   function next(s, seed) { const n = League.create(s.me, seed, s.no + 1); for (const k of ['money', 'moved', 'nos', 'ledger', 'hist', 'legends', 'legLog']) n[k] = s[k]; return n; }
 
-  root.Market = { START, LEG_GAMES, LEG_MAX, hireBlocked, hire, afterRound, own, MIN, MAX, TRIES, UNIT, career, apply, earn, income, open, ask, blocked, offer, bids, sellBlocked, sell, next, squad, lineup, gain, unit, group };
+  root.Market = { STAKES, odds, reward, bet, settle, START, LEG_GAMES, LEG_MAX, hireBlocked, hire, afterRound, own, MIN, MAX, TRIES, UNIT, career, apply, earn, income, open, ask, blocked, offer, bids, sellBlocked, sell, next, squad, lineup, gain, unit, group };
 })(typeof window !== 'undefined' ? window : globalThis);
