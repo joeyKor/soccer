@@ -1,0 +1,2802 @@
+{
+"ars": [
+[
+"1",
+"GK",
+"ESP",
+"David Raya",
+"David Raya"
+],
+[
+"2",
+"DF",
+"FRA",
+"William Saliba",
+"William Saliba"
+],
+[
+"3",
+"DF",
+"ESP",
+"Cristhian Mosquera",
+"Cristhian Mosquera"
+],
+[
+"4",
+"DF",
+"ENG",
+"Ben White",
+"Ben White (footballer)"
+],
+[
+"5",
+"DF",
+"ECU",
+"Piero Hincapié",
+"Piero Hincapié"
+],
+[
+"6",
+"DF",
+"BRA",
+"Gabriel Magalhães",
+"Gabriel Magalhães"
+],
+[
+"7",
+"FW",
+"ENG",
+"Bukayo Saka",
+"Bukayo Saka"
+],
+[
+"8",
+"MF",
+"NOR",
+"Martin Ødegaard",
+"Martin Ødegaard"
+],
+[
+"10",
+"MF",
+"ENG",
+"Eberechi Eze",
+"Eberechi Eze"
+],
+[
+"12",
+"DF",
+"NED",
+"Jurriën Timber",
+"Jurriën Timber"
+],
+[
+"13",
+"GK",
+"ESP",
+"Kepa Arrizabalaga",
+"Kepa Arrizabalaga"
+],
+[
+"14",
+"FW",
+"SWE",
+"Viktor Gyökeres",
+"Viktor Gyökeres"
+],
+[
+"15",
+"DF",
+"ENG",
+"Ezri Konsa",
+"Ezri Konsa"
+],
+[
+"17",
+"FW",
+"GRE",
+"Christos Tzolis",
+"Christos Tzolis"
+],
+[
+"20",
+"FW",
+"ENG",
+"Noni Madueke",
+"Noni Madueke"
+],
+[
+"23",
+"MF",
+"ESP",
+"Mikel Merino",
+"Mikel Merino"
+],
+[
+"29",
+"FW",
+"GER",
+"Kai Havertz",
+"Kai Havertz"
+],
+[
+"30",
+"GK",
+"FRA",
+"Illan Meslier",
+"Illan Meslier"
+],
+[
+"33",
+"DF",
+"ITA",
+"Riccardo Calafiori",
+"Riccardo Calafiori"
+],
+[
+"36",
+"MF",
+"ESP",
+"Martín Zubimendi",
+"Martín Zubimendi"
+],
+[
+"39",
+"MF",
+"BRA",
+"Bruno Guimarães",
+"Bruno Guimarães"
+],
+[
+"41",
+"MF",
+"ENG",
+"Declan Rice",
+"Declan Rice"
+],
+[
+"49",
+"DF",
+"ENG",
+"Myles Lewis-Skelly",
+"Myles Lewis-Skelly"
+]
+],
+"atm": [
+[
+"1",
+"GK",
+"ARG",
+"Juan Musso",
+"Juan Musso"
+],
+[
+"3",
+"MF",
+"MEX",
+"Obed Vargas",
+"Obed Vargas"
+],
+[
+"4",
+"MF",
+"ESP",
+"Rodrigo Mendoza",
+"Rodrigo Mendoza"
+],
+[
+"5",
+"MF",
+"USA",
+"Johnny Cardoso",
+"Johnny Cardoso"
+],
+[
+"6",
+"MF",
+"ESP",
+"Koke",
+"Koke (footballer, born 1992)"
+],
+[
+"7",
+"MF",
+"KOR",
+"Lee Kang-in",
+"Lee Kang-in"
+],
+[
+"8",
+"MF",
+"ESP",
+"Pablo Barrios",
+"Pablo Barrios (footballer)"
+],
+[
+"9",
+"FW",
+"NOR",
+"Alexander Sørloth",
+"Alexander Sørloth"
+],
+[
+"10",
+"MF",
+"ESP",
+"Álex Baena",
+"Álex Baena"
+],
+[
+"11",
+"FW",
+"NGA",
+"Ademola Lookman",
+"Ademola Lookman"
+],
+[
+"13",
+"GK",
+"SVN",
+"Jan Oblak",
+"Jan Oblak"
+],
+[
+"14",
+"DF",
+"ESP",
+"Marcos Llorente",
+"Marcos Llorente"
+],
+[
+"15",
+"FW",
+"CAN",
+"Jonathan David",
+"Jonathan David"
+],
+[
+"16",
+"MF",
+"ESP",
+"Arnau Ortiz",
+"Arnau Ortiz"
+],
+[
+"17",
+"DF",
+"SVK",
+"Dávid Hancko",
+"Dávid Hancko"
+],
+[
+"18",
+"DF",
+"ESP",
+"Marc Pubill",
+"Marc Pubill"
+],
+[
+"19",
+"FW",
+"ARG",
+"Julián Alvarez",
+"Julián Alvarez"
+],
+[
+"20",
+"MF",
+"ARG",
+"Giuliano Simeone",
+"Giuliano Simeone"
+],
+[
+"21",
+"DF",
+"ARG",
+"Cristian Romero",
+"Cristian Romero"
+],
+[
+"22",
+"DF",
+"ESP",
+"Alejandro Grimaldo",
+"Alejandro Grimaldo"
+],
+[
+"23",
+"MF",
+"DEN",
+"Morten Hjulmand",
+"Morten Hjulmand"
+],
+[
+"24",
+"DF",
+"ESP",
+"Robin Le Normand",
+"Robin Le Normand"
+],
+[
+"25",
+"GK",
+"ESP",
+"Salvi Esquivel",
+"Salvi Esquivel"
+],
+[
+"30",
+"DF",
+"ESP",
+"Dani Martínez",
+"Dani Martínez"
+]
+],
+"liv": [
+[
+"1",
+"GK",
+"BRA",
+"Alisson Becker",
+"Alisson Becker"
+],
+[
+"2",
+"DF",
+"ENG",
+"Joe Gomez",
+"Joe Gomez"
+],
+[
+"3",
+"MF",
+"JPN",
+"Wataru Endo",
+"Wataru Endo"
+],
+[
+"4",
+"DF",
+"NED",
+"Virgil van Dijk",
+"Virgil van Dijk"
+],
+[
+"5",
+"DF",
+"FRA",
+"Jérémy Jacquet",
+"Jérémy Jacquet"
+],
+[
+"6",
+"DF",
+"HUN",
+"Milos Kerkez",
+"Milos Kerkez"
+],
+[
+"7",
+"MF",
+"GER",
+"Florian Wirtz",
+"Florian Wirtz"
+],
+[
+"8",
+"MF",
+"HUN",
+"Dominik Szoboszlai",
+"Dominik Szoboszlai"
+],
+[
+"9",
+"FW",
+"SWE",
+"Alexander Isak",
+"Alexander Isak"
+],
+[
+"10",
+"MF",
+"ARG",
+"Alexis Mac Allister",
+"Alexis Mac Allister"
+],
+[
+"12",
+"DF",
+"NIR",
+"Conor Bradley",
+"Conor Bradley"
+],
+[
+"14",
+"FW",
+"ITA",
+"Federico Chiesa",
+"Federico Chiesa"
+],
+[
+"15",
+"DF",
+"ITA",
+"Giovanni Leoni",
+"Giovanni Leoni"
+],
+[
+"18",
+"FW",
+"NED",
+"Cody Gakpo",
+"Cody Gakpo"
+],
+[
+"21",
+"DF",
+"GRE",
+"Kostas Tsimikas",
+"Kostas Tsimikas"
+],
+[
+"22",
+"FW",
+"FRA",
+"Hugo Ekitike",
+"Hugo Ekitike"
+],
+[
+"23",
+"FW",
+"ESP",
+"Víctor Muñoz",
+"Víctor Muñoz (footballer, born 2003)"
+],
+[
+"25",
+"GK",
+"GEO",
+"Giorgi Mamardashvili",
+"Giorgi Mamardashvili"
+],
+[
+"28",
+"GK",
+"ENG",
+"Freddie Woodman",
+"Freddie Woodman"
+],
+[
+"29",
+"FW",
+"FRA",
+"Bradley Barcola",
+"Bradley Barcola"
+],
+[
+"30",
+"DF",
+"NED",
+"Jeremie Frimpong",
+"Jeremie Frimpong"
+],
+[
+"33",
+"DF",
+"URU",
+"Ronald Araújo",
+"Ronald Araújo"
+],
+[
+"38",
+"MF",
+"NED",
+"Ryan Gravenberch",
+"Ryan Gravenberch"
+],
+[
+"42",
+"MF",
+"ENG",
+"Trey Nyoni",
+"Trey Nyoni"
+],
+[
+"44",
+"DF",
+"ENG",
+"Luke Chambers",
+"Luke Chambers (footballer, born 2004)"
+],
+[
+"53",
+"MF",
+"ENG",
+"James McConnell",
+"James McConnell (footballer, born 2004)"
+],
+[
+"56",
+"GK",
+"CZE",
+"Vítězslav Jaroš",
+"Vítězslav Jaroš"
+],
+[
+"67",
+"FW",
+"WAL",
+"Lewis Koumas",
+"Lewis Koumas"
+],
+[
+"73",
+"FW",
+"ENG",
+"Rio Ngumoha",
+"Rio Ngumoha"
+],
+[
+"76",
+"FW",
+"ENG",
+"Jayden Danns",
+"Jayden Danns"
+],
+[
+"95",
+"GK",
+"ENG",
+"Harvey Davies",
+"Harvey Davies"
+]
+],
+"tot": [
+[
+"3",
+"DF",
+"SCO",
+"Andy Robertson",
+"Andy Robertson"
+],
+[
+"4",
+"DF",
+"ENG",
+"Tosin Adarabioyo",
+"Tosin Adarabioyo"
+],
+[
+"5",
+"DF",
+"ARG",
+"Marcos Senesi",
+"Marcos Senesi"
+],
+[
+"6",
+"DF",
+"NED",
+"Jan Paul van Hecke",
+"Jan Paul van Hecke"
+],
+[
+"7",
+"MF",
+"NED",
+"Xavi Simons",
+"Xavi Simons"
+],
+[
+"8",
+"MF",
+"ENG",
+"Conor Gallagher",
+"Conor Gallagher"
+],
+[
+"9",
+"FW",
+"BRA",
+"Richarlison",
+"Richarlison"
+],
+[
+"10",
+"MF",
+"ENG",
+"James Maddison",
+"James Maddison"
+],
+[
+"11",
+"FW",
+"FRA",
+"Mathys Tel",
+"Mathys Tel"
+],
+[
+"13",
+"DF",
+"ITA",
+"Destiny Udogie",
+"Destiny Udogie"
+],
+[
+"14",
+"MF",
+"ENG",
+"Archie Gray",
+"Archie Gray"
+],
+[
+"15",
+"MF",
+"SWE",
+"Lucas Bergvall",
+"Lucas Bergvall"
+],
+[
+"16",
+"MF",
+"ITA",
+"Sandro Tonali",
+"Sandro Tonali"
+],
+[
+"17",
+"FW",
+"BRA",
+"Sávio",
+"Sávio (footballer, born 2004)"
+],
+[
+"18",
+"MF",
+"POR",
+"Mateus Fernandes",
+"Mateus Fernandes (footballer)"
+],
+[
+"19",
+"FW",
+"ENG",
+"Dominic Solanke",
+"Dominic Solanke"
+],
+[
+"20",
+"FW",
+"GHA",
+"Mohammed Kudus",
+"Mohammed Kudus"
+],
+[
+"21",
+"FW",
+"SWE",
+"Dejan Kulusevski",
+"Dejan Kulusevski"
+],
+[
+"22",
+"FW",
+"EGY",
+"Omar Marmoush",
+"Omar Marmoush"
+],
+[
+"23",
+"DF",
+"ESP",
+"Pedro Porro",
+"Pedro Porro"
+],
+[
+"27",
+"FW",
+"UKR",
+"Mykhailo Mudryk",
+"Mykhailo Mudryk"
+],
+[
+"28",
+"FW",
+"FRA",
+"Wilson Odobert",
+"Wilson Odobert"
+],
+[
+"30",
+"MF",
+"URU",
+"Rodrigo Bentancur",
+"Rodrigo Bentancur"
+],
+[
+"31",
+"GK",
+"CZE",
+"Antonín Kinský",
+"Antonín Kinský (footballer, born 2003)"
+],
+[
+"33",
+"DF",
+"WAL",
+"Ben Davies",
+"Ben Davies (footballer, born 1993)"
+],
+[
+"37",
+"DF",
+"NED",
+"Micky van de Ven",
+"Micky van de Ven"
+],
+[
+"39",
+"GK",
+"SVK",
+"Martin Dúbravka",
+"Martin Dúbravka"
+],
+[
+"40",
+"GK",
+"USA",
+"Brandon Austin",
+"Brandon Austin"
+],
+[
+"67",
+"DF",
+"ENG",
+"Jun'ai Byfield",
+"Jun'ai Byfield"
+],
+[
+"68",
+"MF",
+"ENG",
+"Luca Williams-Barnett",
+"Luca Williams-Barnett"
+]
+],
+"mci": [
+[
+"1",
+"GK",
+"ITA",
+"Gianluigi Donnarumma",
+"Gianluigi Donnarumma"
+],
+[
+"3",
+"DF",
+"POR",
+"Rúben Dias",
+"Rúben Dias"
+],
+[
+"5",
+"MF",
+"ENG",
+"Elliot Anderson",
+"Elliot Anderson"
+],
+[
+"6",
+"DF",
+"ENG",
+"Marc Guéhi",
+"Marc Guéhi"
+],
+[
+"7",
+"FW",
+"SEN",
+"Iliman Ndiaye",
+"Iliman Ndiaye"
+],
+[
+"8",
+"MF",
+"CRO",
+"Mateo Kovačić",
+"Mateo Kovačić"
+],
+[
+"9",
+"FW",
+"NOR",
+"Erling Haaland",
+"Erling Haaland"
+],
+[
+"10",
+"MF",
+"FRA",
+"Rayan Cherki",
+"Rayan Cherki"
+],
+[
+"11",
+"FW",
+"BEL",
+"Jérémy Doku",
+"Jérémy Doku"
+],
+[
+"13",
+"GK",
+"ENG",
+"Marcus Bettinelli",
+"Marcus Bettinelli"
+],
+[
+"17",
+"MF",
+"ARG",
+"Enzo Fernández",
+"Enzo Fernández"
+],
+[
+"21",
+"DF",
+"ALG",
+"Rayan Aït-Nouri",
+"Rayan Aït-Nouri"
+],
+[
+"22",
+"DF",
+"BRA",
+"Vitor Reis",
+"Vitor Reis"
+],
+[
+"24",
+"DF",
+"CRO",
+"Joško Gvardiol",
+"Joško Gvardiol"
+],
+[
+"27",
+"DF",
+"POR",
+"Matheus Nunes",
+"Matheus Nunes"
+],
+[
+"28",
+"GK",
+"ARG",
+"Gerónimo Rulli",
+"Gerónimo Rulli"
+],
+[
+"32",
+"MF",
+"MAR",
+"Ayyoub Bouaddi",
+"Ayyoub Bouaddi"
+],
+[
+"33",
+"MF",
+"ENG",
+"Nico O'Reilly",
+"Nico O'Reilly"
+],
+[
+"37",
+"FW",
+"BRA",
+"Allan",
+"Allan (footballer, born 2004)"
+],
+[
+"42",
+"FW",
+"GHA",
+"Antoine Semenyo",
+"Antoine Semenyo"
+],
+[
+"45",
+"DF",
+"UZB",
+"Abdukodir Khusanov",
+"Abdukodir Khusanov"
+],
+[
+"47",
+"MF",
+"ENG",
+"Phil Foden",
+"Phil Foden"
+],
+[
+"56",
+"FW",
+"ENG",
+"Ryan McAidoo",
+"Ryan McAidoo"
+],
+[
+"61",
+"DF",
+"ENG",
+"Kaden Braithwaite",
+"Kaden Braithwaite"
+],
+[
+"75",
+"MF",
+"GER",
+"Floyd Samba",
+"Floyd Samba"
+],
+[
+"82",
+"DF",
+"ENG",
+"Rico Lewis",
+"Rico Lewis"
+]
+],
+"bar": [
+[
+"1",
+"GK",
+"ESP",
+"Joan Garcia",
+"Joan Garcia"
+],
+[
+"2",
+"DF",
+"POR",
+"João Cancelo",
+"João Cancelo"
+],
+[
+"3",
+"DF",
+"ESP",
+"Alejandro Balde",
+"Alejandro Balde"
+],
+[
+"4",
+"MF",
+"ESP",
+"Brian Fariñas",
+"Brian Fariñas"
+],
+[
+"5",
+"DF",
+"ESP",
+"Pau Cubarsí",
+"Pau Cubarsí"
+],
+[
+"6",
+"MF",
+"ESP",
+"Gavi",
+"Gavi (footballer)"
+],
+[
+"7",
+"MF",
+"ESP",
+"Fermín López",
+"Fermín López"
+],
+[
+"8",
+"MF",
+"ESP",
+"Pedri",
+"Pedri"
+],
+[
+"9",
+"FW",
+"BRA",
+"Gabriel Jesus",
+"Gabriel Jesus"
+],
+[
+"10",
+"FW",
+"ESP",
+"Lamine Yamal",
+"Lamine Yamal"
+],
+[
+"11",
+"FW",
+"BRA",
+"Raphinha",
+"Raphinha"
+],
+[
+"12",
+"DF",
+"ESP",
+"Xavi Espart",
+"Xavi Espart"
+],
+[
+"13",
+"GK",
+"POL",
+"Wojciech Szczęsny",
+"Wojciech Szczęsny"
+],
+[
+"14",
+"FW",
+"GER",
+"Karim Adeyemi",
+"Karim Adeyemi"
+],
+[
+"15",
+"DF",
+"DEN",
+"Andreas Christensen",
+"Andreas Christensen"
+],
+[
+"16",
+"MF",
+"ESP",
+"Rodri",
+"Rodri"
+],
+[
+"17",
+"FW",
+"ENG",
+"Anthony Gordon",
+"Anthony Gordon (footballer)"
+],
+[
+"18",
+"DF",
+"ESP",
+"Gerard Martín",
+"Gerard Martín (footballer)"
+],
+[
+"19",
+"FW",
+"SWE",
+"Roony Bardghji",
+"Roony Bardghji"
+],
+[
+"20",
+"MF",
+"ESP",
+"Dani Olmo",
+"Dani Olmo"
+],
+[
+"21",
+"MF",
+"NED",
+"Frenkie de Jong",
+"Frenkie de Jong"
+],
+[
+"22",
+"MF",
+"ESP",
+"Marc Bernal",
+"Marc Bernal"
+],
+[
+"23",
+"DF",
+"FRA",
+"Jules Koundé",
+"Jules Koundé"
+],
+[
+"24",
+"DF",
+"ESP",
+"Eric Garcia",
+"Eric Garcia (footballer, born 2001)"
+],
+[
+"25",
+"GK",
+"CRO",
+"Dominik Livaković",
+"Dominik Livaković"
+],
+[
+"27",
+"FW",
+"BEL",
+"Jesse Bisiwu",
+"Jesse Bisiwu"
+],
+[
+"29",
+"FW",
+"EGY",
+"Hamza Abdelkarim",
+"Hamza Abdelkarim"
+]
+],
+"rma": [
+[
+"1",
+"GK",
+"BEL",
+"Thibaut Courtois",
+"Thibaut Courtois"
+],
+[
+"2",
+"DF",
+"ESP",
+"Raúl Asencio",
+"Raúl Asencio (footballer, born 2003)"
+],
+[
+"3",
+"DF",
+"BRA",
+"Éder Militão",
+"Éder Militão"
+],
+[
+"4",
+"DF",
+"ESP",
+"Dean Huijsen",
+"Dean Huijsen"
+],
+[
+"5",
+"MF",
+"ENG",
+"Jude Bellingham",
+"Jude Bellingham"
+],
+[
+"6",
+"MF",
+"FRA",
+"Eduardo Camavinga",
+"Eduardo Camavinga"
+],
+[
+"7",
+"FW",
+"BRA",
+"Vinícius Júnior",
+"Vinícius Júnior"
+],
+[
+"8",
+"MF",
+"URU",
+"Federico Valverde",
+"Federico Valverde"
+],
+[
+"9",
+"FW",
+"BRA",
+"Endrick",
+"Endrick"
+],
+[
+"10",
+"FW",
+"FRA",
+"Kylian Mbappé",
+"Kylian Mbappé"
+],
+[
+"11",
+"FW",
+"BRA",
+"Rodrygo",
+"Rodrygo"
+],
+[
+"12",
+"DF",
+"ENG",
+"Trent Alexander-Arnold",
+"Trent Alexander-Arnold"
+],
+[
+"13",
+"GK",
+"UKR",
+"Andriy Lunin",
+"Andriy Lunin"
+],
+[
+"14",
+"MF",
+"FRA",
+"Aurélien Tchouaméni",
+"Aurélien Tchouaméni"
+],
+[
+"15",
+"MF",
+"TUR",
+"Arda Güler",
+"Arda Güler"
+],
+[
+"16",
+"DF",
+"FRA",
+"Ibrahima Konaté",
+"Ibrahima Konaté"
+],
+[
+"17",
+"DF",
+"ESP",
+"Marc Cucurella",
+"Marc Cucurella"
+],
+[
+"18",
+"DF",
+"ESP",
+"Álvaro Carreras",
+"Álvaro Carreras"
+],
+[
+"19",
+"FW",
+"ESP",
+"Carlos Espí",
+"Carlos Espí"
+],
+[
+"20",
+"MF",
+"POR",
+"Bernardo Silva",
+"Bernardo Silva"
+],
+[
+"21",
+"FW",
+"MAR",
+"Brahim Díaz",
+"Brahim Díaz"
+],
+[
+"22",
+"DF",
+"GER",
+"Antonio Rüdiger",
+"Antonio Rüdiger"
+],
+[
+"23",
+"DF",
+"FRA",
+"Ferland Mendy",
+"Ferland Mendy"
+],
+[
+"24",
+"DF",
+"NED",
+"Denzel Dumfries",
+"Denzel Dumfries"
+],
+[
+"25",
+"FW",
+"CIV",
+"Yan Diomande",
+"Yan Diomande"
+]
+],
+"bay": [
+[
+"1",
+"GK",
+"GER",
+"Manuel Neuer",
+"Manuel Neuer"
+],
+[
+"2",
+"DF",
+"FRA",
+"Dayot Upamecano",
+"Dayot Upamecano"
+],
+[
+"3",
+"DF",
+"KOR",
+"Kim Min-jae",
+"Kim Min-jae (footballer)"
+],
+[
+"4",
+"DF",
+"GER",
+"Jonathan Tah",
+"Jonathan Tah"
+],
+[
+"6",
+"MF",
+"GER",
+"Joshua Kimmich",
+"Joshua Kimmich"
+],
+[
+"7",
+"FW",
+"GER",
+"Serge Gnabry",
+"Serge Gnabry"
+],
+[
+"8",
+"MF",
+"GER",
+"Tom Bischof",
+"Tom Bischof"
+],
+[
+"9",
+"FW",
+"ENG",
+"Harry Kane",
+"Harry Kane"
+],
+[
+"10",
+"MF",
+"GER",
+"Jamal Musiala",
+"Jamal Musiala"
+],
+[
+"11",
+"DF",
+"GER",
+"Nathaniel Brown",
+"Nathaniel Brown (footballer)"
+],
+[
+"14",
+"FW",
+"COL",
+"Luis Díaz",
+"Luis Díaz (footballer, born 1997)"
+],
+[
+"17",
+"FW",
+"FRA",
+"Michael Olise",
+"Michael Olise"
+],
+[
+"19",
+"DF",
+"CAN",
+"Alphonso Davies",
+"Alphonso Davies"
+],
+[
+"21",
+"DF",
+"JPN",
+"Hiroki Itō",
+"Hiroki Itō (footballer, born 1999)"
+],
+[
+"23",
+"DF",
+"FRA",
+"Sacha Boey",
+"Sacha Boey"
+],
+[
+"26",
+"GK",
+"GER",
+"Sven Ulreich",
+"Sven Ulreich"
+],
+[
+"27",
+"MF",
+"AUT",
+"Konrad Laimer",
+"Konrad Laimer"
+],
+[
+"34",
+"MF",
+"MAR",
+"Ismael Saibari",
+"Ismael Saibari"
+],
+[
+"39",
+"MF",
+"SEN",
+"Bara Sapoko Ndiaye",
+"Bara Sapoko Ndiaye"
+],
+[
+"40",
+"GK",
+"GER",
+"Jonas Urbig",
+"Jonas Urbig"
+],
+[
+"42",
+"MF",
+"GER",
+"Lennart Karl",
+"Lennart Karl"
+],
+[
+"44",
+"DF",
+"CRO",
+"Josip Stanišić",
+"Josip Stanišić"
+],
+[
+"45",
+"MF",
+"GER",
+"Aleksandar Pavlović",
+"Aleksandar Pavlović (footballer)"
+],
+[
+"47",
+"MF",
+"POR",
+"David Santos Daiber",
+"David Santos Daiber"
+]
+],
+"jnd": [
+[
+"1",
+"GK",
+"KOR",
+"Choi Bong-jin",
+"Choi Bong-jin"
+],
+[
+"2",
+"DF",
+"KOR",
+"Yoo Ji-ha",
+"Yoo Ji-ha"
+],
+[
+"7",
+"MF",
+"KOR",
+"Choi Han-sol",
+"Choi Han-sol"
+],
+[
+"11",
+"FW",
+"KOR",
+"Jeong Ji-yong",
+"Jeong Ji-yong (footballer)"
+],
+[
+"14",
+"MF",
+"KOR",
+"Yoon Min-ho",
+"Yoon Min-ho"
+],
+[
+"16",
+"DF",
+"KOR",
+"Song Ho",
+"Song Ho"
+],
+[
+"20",
+"MF",
+"KOR",
+"Jung Tae-in",
+"Jung Tae-in"
+],
+[
+"21",
+"MF",
+"KOR",
+"Yang Ji-san",
+"Yang Ji-san"
+],
+[
+"22",
+"DF",
+"KOR",
+"Hong Seok-hyeon",
+"Hong Seok-hyeon (footballer)"
+],
+[
+"23",
+"DF",
+"KOR",
+"Kim Gyeong-jae",
+"Kim Gyeong-jae"
+],
+[
+"28",
+"FW",
+"KOR",
+"Yoon Young-seok",
+"Yoon Young-seok"
+],
+[
+"75",
+"DF",
+"KOR",
+"Ryu Gwang-hyun",
+"Ryu Gwang-hyun"
+],
+[
+"96",
+"FW",
+"KOR",
+"Kim Kyung-jun",
+"Kim Kyung-jun (footballer, born 1996)"
+],
+[
+"97",
+"DF",
+"KOR",
+"Kim Ju-heon",
+"Kim Ju-heon"
+],
+[
+"99",
+"FW",
+"KOR",
+"Jeong Kang-min",
+"Jeong Kang-min"
+],
+[
+"",
+"DF",
+"KOR",
+"Choi Tae-lim",
+"Choi Tae-lim"
+],
+[
+"",
+"DF",
+"BRA",
+"Emerson Santos",
+"Emerson Santos (footballer, born 1995)"
+],
+[
+"",
+"MF",
+"KOR",
+"Yang Tae-yang",
+"Yang Tae-yang"
+]
+],
+"seo": [
+[
+"1",
+"GK",
+"KOR",
+"Lim Jun-sub",
+"Lim Jun-sub"
+],
+[
+"4",
+"DF",
+"KOR",
+"Lee Sang-min",
+"Lee Sang-min (footballer, born 1998)"
+],
+[
+"5",
+"DF",
+"JOR",
+"Yazan Al-Arab",
+"Yazan Al-Arab"
+],
+[
+"6",
+"MF",
+"CRO",
+"Hrvoje Babec",
+"Hrvoje Babec"
+],
+[
+"7",
+"MF",
+"KOR",
+"Jeong Seung-won",
+"Jeong Seung-won (footballer)"
+],
+[
+"8",
+"MF",
+"KOR",
+"Lee Seung-mo",
+"Lee Seung-mo"
+],
+[
+"9",
+"FW",
+"POL",
+"Patryk Klimala",
+"Patryk Klimala"
+],
+[
+"10",
+"FW",
+"BRA",
+"Anderson",
+"Anderson Oliveira (footballer, born 1998)"
+],
+[
+"11",
+"FW",
+"COL",
+"Leonardo Acevedo",
+"Leonardo Acevedo"
+],
+[
+"14",
+"FW",
+"KOR",
+"Jeong Hyun-woo",
+"Jeong Hyun-woo (footballer, born 2004)"
+],
+[
+"16",
+"DF",
+"KOR",
+"Choi Jun",
+"Choi Jun"
+],
+[
+"18",
+"FW",
+"KOR",
+"Cho Young-wook",
+"Cho Young-wook"
+],
+[
+"20",
+"DF",
+"KOR",
+"Lee Han-do",
+"Lee Han-do"
+],
+[
+"21",
+"MF",
+"KOR",
+"Jeong Ha-won",
+"Jeong Ha-won"
+],
+[
+"22",
+"DF",
+"KOR",
+"Kim Jin-su",
+"Kim Jin-su"
+],
+[
+"23",
+"MF",
+"KOR",
+"Ko Pil-kwan",
+"Ko Pil-kwan"
+],
+[
+"24",
+"MF",
+"KOR",
+"Kim Min-joon",
+"Kim Min-joon (footballer, born 2003)"
+],
+[
+"25",
+"GK",
+"KOR",
+"Gu Sung-yun",
+"Gu Sung-yun"
+],
+[
+"26",
+"GK",
+"KOR",
+"Baek Jong-bum",
+"Baek Jong-bum"
+],
+[
+"27",
+"FW",
+"KOR",
+"Moon Seon-min",
+"Moon Seon-min"
+],
+[
+"31",
+"GK",
+"KOR",
+"Kang Hyeon-mu",
+"Kang Hyeon-mu"
+],
+[
+"35",
+"MF",
+"KOR",
+"Paik Sang-hoon",
+"Paik Sang-hoon"
+],
+[
+"36",
+"DF",
+"KOR",
+"Kim Ji-won",
+"Kim Ji-won (footballer)"
+],
+[
+"37",
+"DF",
+"ESP",
+"Juan Antonio Ros",
+"Juan Antonio Ros"
+],
+[
+"40",
+"DF",
+"KOR",
+"Park Seong-hoon",
+"Park Seong-hoon (footballer)"
+],
+[
+"41",
+"MF",
+"KOR",
+"Hwang Do-yun",
+"Hwang Do-yun"
+],
+[
+"42",
+"MF",
+"KOR",
+"Son Jeong-beom",
+"Son Jeong-beom"
+],
+[
+"47",
+"FW",
+"KOR",
+"Jeong Hyeon-ung",
+"Jeong Hyeon-ung"
+],
+[
+"49",
+"DF",
+"KOR",
+"Lee Seo-hyeon",
+"Lee Seo-hyeon (footballer)"
+],
+[
+"66",
+"DF",
+"KOR",
+"Park Soo-il",
+"Park Soo-il"
+],
+[
+"71",
+"GK",
+"KOR",
+"Yun Ki-wook",
+"Yun Ki-wook"
+],
+[
+"73",
+"DF",
+"KOR",
+"Shin Ji-seop",
+"Shin Ji-seop"
+],
+[
+"77",
+"DF",
+"KOR",
+"Kim Gang-joon",
+"Kim Gang-joon"
+],
+[
+"",
+"DF",
+"KOR",
+"Bae Hyun-seo",
+"Bae Hyun-seo"
+],
+[
+"",
+"DF",
+"KOR",
+"Cho Young-kwang",
+"Cho Young-kwang"
+],
+[
+"",
+"DF",
+"KOR",
+"Ham Sun-woo",
+"Ham Sun-woo"
+],
+[
+"",
+"DF",
+"KOR",
+"Park Ho-young",
+"Park Ho-young"
+],
+[
+"",
+"MF",
+"KOR",
+"Lee Seong-yun",
+"Lee Seong-yun"
+],
+[
+"",
+"MF",
+"KOR",
+"Min Ji-hoon",
+"Min Ji-hoon"
+],
+[
+"",
+"MF",
+"KOR",
+"Min Si-young",
+"Min Si-young"
+],
+[
+"",
+"FW",
+"KOR",
+"Kim Hyeon-ug",
+"Kim Hyeon-ug"
+]
+],
+"psg": [
+[
+"2",
+"DF",
+"MAR",
+"Achraf Hakimi",
+"Achraf Hakimi"
+],
+[
+"4",
+"DF",
+"BRA",
+"Lucas Beraldo",
+"Lucas Beraldo"
+],
+[
+"5",
+"DF",
+"BRA",
+"Marquinhos",
+"Marquinhos"
+],
+[
+"6",
+"DF",
+"UKR",
+"Illia Zabarnyi",
+"Illia Zabarnyi"
+],
+[
+"7",
+"FW",
+"GEO",
+"Khvicha Kvaratskhelia",
+"Khvicha Kvaratskhelia"
+],
+[
+"8",
+"MF",
+"ESP",
+"Fabián Ruiz",
+"Fabián Ruiz"
+],
+[
+"9",
+"FW",
+"ESP",
+"Ferran Torres",
+"Ferran Torres"
+],
+[
+"10",
+"FW",
+"FRA",
+"Ousmane Dembélé",
+"Ousmane Dembélé"
+],
+[
+"11",
+"MF",
+"FRA",
+"Maghnes Akliouche",
+"Maghnes Akliouche"
+],
+[
+"12",
+"DF",
+"FRA",
+"Lucas Digne",
+"Lucas Digne"
+],
+[
+"14",
+"FW",
+"FRA",
+"Désiré Doué",
+"Désiré Doué"
+],
+[
+"16",
+"GK",
+"ITA",
+"Alessandro Longoni",
+"Alessandro Longoni"
+],
+[
+"17",
+"MF",
+"POR",
+"Vitinha",
+"Vitinha"
+],
+[
+"21",
+"DF",
+"FRA",
+"Lucas Hernandez",
+"Lucas Hernandez"
+],
+[
+"22",
+"FW",
+"BEL",
+"Mika Godts",
+"Mika Godts"
+],
+[
+"24",
+"MF",
+"FRA",
+"Senny Mayulu",
+"Senny Mayulu"
+],
+[
+"25",
+"DF",
+"POR",
+"Nuno Mendes",
+"Nuno Mendes (footballer, born 2002)"
+],
+[
+"27",
+"MF",
+"ESP",
+"Dro Fernández",
+"Dro Fernández"
+],
+[
+"30",
+"GK",
+"FRA",
+"Lucas Chevalier",
+"Lucas Chevalier"
+],
+[
+"33",
+"MF",
+"FRA",
+"Warren Zaïre-Emery",
+"Warren Zaïre-Emery"
+],
+[
+"39",
+"GK",
+"RUS",
+"Matvey Safonov",
+"Matvey Safonov"
+],
+[
+"47",
+"FW",
+"FRA",
+"Quentin Ndjantou",
+"Quentin Ndjantou"
+],
+[
+"51",
+"DF",
+"ECU",
+"Willian Pacho",
+"Willian Pacho"
+],
+[
+"87",
+"MF",
+"POR",
+"João Neves",
+"João Neves"
+]
+],
+"jeo": [
+[
+"1",
+"GK",
+"KOR",
+"Lee Ju-hyun",
+"Lee Ju-hyun (footballer, born 1998)"
+],
+[
+"2",
+"DF",
+"KOR",
+"Kim Young-bin",
+"Kim Young-bin (footballer, born 1991)"
+],
+[
+"4",
+"DF",
+"KOR",
+"Cho Wi-je",
+"Cho Wi-je"
+],
+[
+"5",
+"DF",
+"KOR",
+"Park Ji-soo",
+"Park Ji-soo (footballer)"
+],
+[
+"6",
+"MF",
+"KOR",
+"Maeng Seong-ung",
+"Maeng Seong-ung"
+],
+[
+"7",
+"FW",
+"KOR",
+"Lee Dong-jun",
+"Lee Dong-jun (footballer)"
+],
+[
+"9",
+"FW",
+"BRA",
+"Tiago Orobó",
+"Tiago Orobó"
+],
+[
+"10",
+"FW",
+"KOR",
+"Lee Seung-woo",
+"Lee Seung-woo"
+],
+[
+"11",
+"FW",
+"KOR",
+"Kim Seung-sub",
+"Kim Seung-sub"
+],
+[
+"13",
+"MF",
+"KOR",
+"Kang Sang-yoon",
+"Kang Sang-yoon"
+],
+[
+"14",
+"FW",
+"KOR",
+"Jeon Byung-kwan",
+"Jeon Byung-kwan"
+],
+[
+"15",
+"DF",
+"KOR",
+"Kim Ha-jun",
+"Kim Ha-jun"
+],
+[
+"17",
+"MF",
+"KOR",
+"Lee Soo-bin",
+"Lee Soo-bin (footballer)"
+],
+[
+"19",
+"FW",
+"KOR",
+"Park Ju-yeong",
+"Park Ju-yeong"
+],
+[
+"22",
+"DF",
+"KOR",
+"Kim Jun-yeong",
+"Kim Jun-yeong"
+],
+[
+"26",
+"MF",
+"KOR",
+"Moon Joon-hyuk",
+"Moon Joon-hyuk"
+],
+[
+"27",
+"DF",
+"KOR",
+"Hwang Seung-jun",
+"Hwang Seung-jun"
+],
+[
+"28",
+"MF",
+"KOR",
+"Lee Yeong-jae",
+"Lee Yeong-jae"
+],
+[
+"29",
+"GK",
+"KOR",
+"Gong Si-hyeon",
+"Gong Si-hyeon"
+],
+[
+"30",
+"MF",
+"BRA",
+"Dodô",
+"Dodô (footballer, born 2001)"
+],
+[
+"31",
+"GK",
+"KOR",
+"Song Bum-keun",
+"Song Bum-keun"
+],
+[
+"33",
+"FW",
+"KOR",
+"Han Seok-jin",
+"Han Seok-jin"
+],
+[
+"37",
+"DF",
+"KOR",
+"Han Jae-bin",
+"Han Jae-bin"
+],
+[
+"40",
+"FW",
+"KOR",
+"An Tae-hoon",
+"An Tae-hoon"
+],
+[
+"44",
+"DF",
+"KOR",
+"Kim Ju-hyung",
+"Kim Ju-hyung (footballer)"
+],
+[
+"47",
+"MF",
+"KOR",
+"Lee Gun-hee",
+"Lee Gun-hee (footballer, born 2007)"
+],
+[
+"51",
+"GK",
+"KOR",
+"Lee Han-gyeol",
+"Lee Han-gyeol"
+],
+[
+"55",
+"DF",
+"KOR",
+"Choi Jin-woong",
+"Choi Jin-woong"
+],
+[
+"61",
+"MF",
+"KOR",
+"Koo Gyo-bin",
+"Koo Gyo-bin"
+],
+[
+"62",
+"DF",
+"KOR",
+"Kim Tae-young",
+"Kim Tae-young (footballer, born 2008)"
+],
+[
+"63",
+"MF",
+"KOR",
+"Han Seung-min",
+"Han Seung-min"
+],
+[
+"66",
+"DF",
+"KOR",
+"Choi Woo-jin",
+"Choi Woo-jin"
+],
+[
+"70",
+"MF",
+"KOR",
+"Park Hyun-min",
+"Park Hyun-min (footballer)"
+],
+[
+"74",
+"DF",
+"KOR",
+"Kim Su-hyung",
+"Kim Su-hyung"
+],
+[
+"77",
+"DF",
+"KOR",
+"Kim Tae-hyun",
+"Kim Tae-hyun (footballer)"
+],
+[
+"80",
+"DF",
+"KOR",
+"Kwak Hee-byeok",
+"Kwak Hee-byeok"
+],
+[
+"91",
+"GK",
+"KOR",
+"Jeong Dae-young",
+"Jeong Dae-young"
+],
+[
+"95",
+"FW",
+"BRA",
+"Italo",
+"Italo (footballer, born October 2002)"
+],
+[
+"97",
+"MF",
+"KOR",
+"Kim Jin-gyu",
+"Kim Jin-gyu (footballer, born 1997)"
+],
+[
+"",
+"MF",
+"KOR",
+"Jin Tae-ho",
+"Jin Tae-ho"
+],
+[
+"",
+"MF",
+"KOR",
+"Kim Young-hwan",
+"Kim Young-hwan (footballer)"
+],
+[
+"",
+"MF",
+"KOR",
+"Seo Jae-min",
+"Seo Jae-min (footballer, born 2003)"
+],
+[
+"",
+"FW",
+"KOR",
+"Kim Doo-hyeon",
+"Kim Doo-hyeon (footballer, born 2007)"
+]
+],
+"mun": [
+[
+"1",
+"GK",
+"BEL",
+"Senne Lammens",
+"Senne Lammens"
+],
+[
+"2",
+"DF",
+"POR",
+"Diogo Dalot",
+"Diogo Dalot"
+],
+[
+"3",
+"DF",
+"MAR",
+"Noussair Mazraoui",
+"Noussair Mazraoui"
+],
+[
+"4",
+"DF",
+"NED",
+"Matthijs de Ligt",
+"Matthijs de Ligt"
+],
+[
+"5",
+"DF",
+"ENG",
+"Harry Maguire",
+"Harry Maguire"
+],
+[
+"6",
+"DF",
+"ARG",
+"Lisandro Martínez",
+"Lisandro Martínez"
+],
+[
+"7",
+"MF",
+"ENG",
+"Mason Mount",
+"Mason Mount"
+],
+[
+"8",
+"MF",
+"POR",
+"Bruno Fernandes",
+"Bruno Fernandes"
+],
+[
+"9",
+"FW",
+"ENG",
+"Marcus Rashford",
+"Marcus Rashford"
+],
+[
+"10",
+"FW",
+"BRA",
+"Matheus Cunha",
+"Matheus Cunha"
+],
+[
+"11",
+"FW",
+"NED",
+"Joshua Zirkzee",
+"Joshua Zirkzee"
+],
+[
+"12",
+"GK",
+"WAL",
+"Karl Darlow",
+"Karl Darlow"
+],
+[
+"13",
+"DF",
+"DEN",
+"Patrick Dorgu",
+"Patrick Dorgu"
+],
+[
+"15",
+"DF",
+"FRA",
+"Leny Yoro",
+"Leny Yoro"
+],
+[
+"16",
+"FW",
+"CIV",
+"Amad Diallo",
+"Amad Diallo"
+],
+[
+"17",
+"MF",
+"BRA",
+"Andrey Santos",
+"Andrey Santos"
+],
+[
+"18",
+"MF",
+"BEL",
+"Youri Tielemans",
+"Youri Tielemans"
+],
+[
+"19",
+"FW",
+"CMR",
+"Bryan Mbeumo",
+"Bryan Mbeumo"
+],
+[
+"20",
+"MF",
+"CMR",
+"Carlos Baleba",
+"Carlos Baleba"
+],
+[
+"22",
+"GK",
+"ENG",
+"Tom Heaton",
+"Tom Heaton"
+],
+[
+"23",
+"DF",
+"ENG",
+"Luke Shaw",
+"Luke Shaw"
+],
+[
+"25",
+"MF",
+"URU",
+"Manuel Ugarte",
+"Manuel Ugarte (footballer)"
+],
+[
+"26",
+"DF",
+"ENG",
+"Ayden Heaven",
+"Ayden Heaven"
+],
+[
+"30",
+"FW",
+"SVN",
+"Benjamin Šeško",
+"Benjamin Šeško"
+],
+[
+"31",
+"FW",
+"ENG",
+"Shea Lacey",
+"Shea Lacey"
+],
+[
+"37",
+"MF",
+"ENG",
+"Kobbie Mainoo",
+"Kobbie Mainoo"
+],
+[
+"38",
+"MF",
+"ENG",
+"Jack Fletcher",
+"Jack Fletcher (footballer, born 2007)"
+],
+[
+"39",
+"MF",
+"SCO",
+"Tyler Fletcher",
+"Tyler Fletcher"
+],
+[
+"41",
+"DF",
+"ENG",
+"Harry Amass",
+"Harry Amass"
+],
+[
+"45",
+"GK",
+"NIR",
+"Dermot Mee",
+"Dermot Mee"
+]
+],
+"che": [
+[
+"1",
+"GK",
+"ARG",
+"Emiliano Martínez",
+"Emiliano Martínez"
+],
+[
+"2",
+"DF",
+"ITA",
+"Marco Palestra",
+"Marco Palestra"
+],
+[
+"3",
+"DF",
+"FRA",
+"Wesley Fofana",
+"Wesley Fofana (footballer)"
+],
+[
+"4",
+"MF",
+"ARG",
+"Valentín Barco",
+"Valentín Barco"
+],
+[
+"5",
+"DF",
+"FRA",
+"Maxence Lacroix",
+"Maxence Lacroix"
+],
+[
+"6",
+"DF",
+"ENG",
+"Levi Colwill",
+"Levi Colwill"
+],
+[
+"7",
+"FW",
+"POR",
+"Pedro Neto",
+"Pedro Neto"
+],
+[
+"9",
+"FW",
+"BRA",
+"João Pedro",
+"João Pedro (footballer, born 2001)"
+],
+[
+"10",
+"MF",
+"ENG",
+"Cole Palmer",
+"Cole Palmer"
+],
+[
+"11",
+"FW",
+"ENG",
+"Jamie Gittens",
+"Jamie Gittens"
+],
+[
+"14",
+"MF",
+"ENG",
+"Jordan Henderson",
+"Jordan Henderson"
+],
+[
+"17",
+"MF",
+"ENG",
+"Morgan Rogers",
+"Morgan Rogers"
+],
+[
+"18",
+"FW",
+"ENG",
+"Danny Welbeck",
+"Danny Welbeck"
+],
+[
+"21",
+"DF",
+"NED",
+"Jorrel Hato",
+"Jorrel Hato"
+],
+[
+"22",
+"FW",
+"NED",
+"Emmanuel Emegha",
+"Emmanuel Emegha"
+],
+[
+"23",
+"FW",
+"POR",
+"Geovany Quenda",
+"Geovany Quenda"
+],
+[
+"24",
+"DF",
+"ENG",
+"Reece James",
+"Reece James"
+],
+[
+"25",
+"MF",
+"ECU",
+"Moisés Caicedo",
+"Moisés Caicedo"
+],
+[
+"27",
+"DF",
+"FRA",
+"Malo Gusto",
+"Malo Gusto"
+],
+[
+"28",
+"GK",
+"ENG",
+"Teddy Sharman-Lowe",
+"Teddy Sharman-Lowe"
+],
+[
+"29",
+"DF",
+"ESP",
+"Pep Chavarría",
+"Pep Chavarría"
+],
+[
+"30",
+"DF",
+"ARG",
+"Aarón Anselmino",
+"Aarón Anselmino"
+],
+[
+"31",
+"MF",
+"ENG",
+"Reggie Watson",
+"Reggie Watson"
+],
+[
+"32",
+"MF",
+"ENG",
+"Mahdi Nicoll-Jazuli",
+"Mahdi Nicoll-Jazuli"
+],
+[
+"34",
+"DF",
+"ENG",
+"Josh Acheampong",
+"Josh Acheampong"
+],
+[
+"37",
+"DF",
+"ENG",
+"Olutayo Subuloye",
+"Olutayo Subuloye"
+],
+[
+"39",
+"GK",
+"BEL",
+"Mike Penders",
+"Mike Penders"
+],
+[
+"41",
+"FW",
+"BRA",
+"Estêvão",
+"Estêvão (footballer, born 2007)"
+],
+[
+"44",
+"GK",
+"USA",
+"Gabriel Slonina",
+"Gabriel Slonina"
+],
+[
+"45",
+"MF",
+"BEL",
+"Roméo Lavia",
+"Roméo Lavia"
+]
+]
+}

@@ -1,0 +1,32 @@
+// 이적 규칙 점검: node tools/markettest.js   (경기 대신 임의의 결과를 넣어 여러 시즌을 빠르게 돌린다)
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert'),R=path.join(__dirname,'..');
+for(const f of['js/engine.js','data/players.js','data/legends.js','js/market.js','js/league.js'])vm.runInThisContext(fs.readFileSync(path.join(R,f),'utf8').replace(/^const (\w+)/gm,'var $1'));
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0),t0=Date.now(),st={buy:0,rej:0,sell:0,ai:0,worst:99};
+const fill=(s,rng)=>{while(!League.done(s)){s.results.push(s.fixtures[s.round].map(([h,a])=>[h,a].map(t=>Math.floor(rng()*rng()*(League_pow[t]-60)/5))));s.round++}};let League_pow={};
+const check=s=>{assert.equal(PLAYERS.length,345);TEAMS.forEach(t=>{const l=Market.own(t.id);assert.equal(Market.squad(t.id).filter(p=>p.legend).length,t.id===s.me?Object.keys(s.legends).length:0);assert.equal(new Set(Market.squad(t.id).map(p=>p.no)).size,Market.squad(t.id).length);assert(l.length>=20&&l.length<=32,t.id+l.length);assert(l.filter(p=>p.roles[0]==='GK').length>=2,t.id+' GK');assert.equal(new Set(l.map(p=>p.no)).size,l.length,t.id+' 번호');assert(s.money[t.id]>=0);const q=FM.autoPick(l,t.formation);assert(q.xi.every(Boolean)&&q.bench.length===9);const by=Object.fromEntries(l.map(p=>[p.id,p]));FM.FORMATIONS[t.formation].forEach((z,i)=>st.worst=Math.min(st.worst,FM.fit(by[q.xi[i]],z.role)))})};
+for(const me of['jnd','rma','seo']){const rng=FM.makeRng(me.charCodeAt(0));let s=League.create(me,rng()*1e9);Market.apply(s);
+ for(let y=0;y<8;y++){TEAMS.forEach(t=>League_pow[t.id]=League.power(t.id));fill(s,rng);const b4=sum(s.money);assert(Market.open(s)&&!Market.open(s));st.ai+=s.market.news.length;check(s);const total=sum(s.money);assert(total>b4);
+  const mine0=Market.squad(me).map(p=>p.id);
+  for(let k=0;k<12;k++){const own=Market.squad(me),p=own[Math.floor(rng()*own.length)],b=Market.bids(s,p);b.forEach(x=>assert(x.amt<=p.value));if(rng()<.35&&b.length&&Market.sell(s,p,b[0].team)){st.sell++;assert.equal(p.team,b[0].team)}
+   const o=PLAYERS.filter(q=>q.team!==me&&q.value<s.money[me]),q=o[Math.floor(rng()*o.length)];if(!q)continue;const ask=Market.ask(s,q);assert(ask>=q.value*.95-1e5);
+   const r1=Market.offer(s,q,Market.unit(ask*.7));assert(!r1.ok);if(ask<=s.money[me]&&!Market.blocked(s,q)){assert(Market.offer(s,q,ask).ok);st.buy++;assert(Market.sellBlocked(s,q))}else st.rej++}
+  check(s);assert.equal(sum(s.money),total,'이적은 돈의 합계를 바꾸지 않는다');
+  assert.equal(s.ledger.reduce((a,b)=>a+b.amt,0),s.money[me],'장부 합계 = 가진 돈');
+  const j=JSON.parse(JSON.stringify(s));assert(League.valid(j));const who=PLAYERS.map(p=>p.team+p.no).join();Market.apply(null);assert(PLAYERS.every(p=>p.team===p.team0));Market.apply(j);assert.equal(PLAYERS.map(p=>p.team+p.no).join(),who);
+  s=Market.next(j,rng()*1e9);assert(League.valid(s)&&s.no===y+2&&!s.market&&s.round===0)}
+ console.log(me,'8시즌 뒤',TEAMS.map(t=>t.id+League.power(t.id)+'/'+Market.squad(t.id).length).join(' '),'잔액',Math.round(s.money[me]/1e6)+'M');Market.apply(null)}
+// 명예의 전당: 시즌 중 10라운드에 데려와도 정확히 52경기, 이후 전당으로 복귀
+{const rng=FM.makeRng(9);let s=League.create('seo',77);Market.apply(s);const L=i=>LEGENDS.find(p=>p.id==='leg_'+i);assert(!Market.hire(s,L('messi')));Market.earn(s,'quiz',500e6,'시험');let n=0;
+ const round=()=>{s.results.push(s.fixtures[s.round].map(()=>[1,0]));s.round++;Market.afterRound(s,['leg_messi','leg_messi','ars_07'],['leg_messi'])};
+ for(let i=0;i<10;i++)round();assert(Market.squad('seo').some(p=>p.no===10));assert(Market.hire(s,L('messi')));assert.equal(L('messi').no,10);assert(!Market.hire(s,L('messi')));assert(Market.hire(s,L('cech'))&&Market.hire(s,L('son'))&&!Market.hire(s,L('parkjs')));
+ assert.equal(s.money.seo,Market.START+500e6-L('messi').value-L('cech').value-L('son').value);assert(Market.sellBlocked(s,L('son')));check(s);
+ while(s.legends.leg_messi){if(League.done(s)){Market.open(s);check(s);s=JSON.parse(JSON.stringify(s));assert(League.valid(s));Market.apply(s);s=Market.next(s,n+5)}round();n++;if(n<52)assert.equal(L('messi').team,'seo')}
+ assert.equal(n,52);assert.equal(L('messi').team,'leg');assert.deepEqual(s.legLog.find(q=>q.id==='leg_messi'),{id:'leg_messi',g:104,a:52,no:3,round:10});check(s);assert(Market.hire(s,L('messi')));assert.equal(s.ledger.reduce((a,b)=>a+b.amt,0),s.money.seo);
+ Market.apply(null);assert(LEGENDS.every(p=>p.team==='leg'));
+}
+{const a=League.create('jnd',3);assert.equal(a.money.jnd,20e6);assert.equal(sum(a.money),20e6);assert.equal(a.ledger.length,1);a.money.jnd=5e6;const b=Market.next(a,4);assert.equal(b.money.jnd,5e6);assert.equal(b.ledger.length,1);}
+// 옛 저장(v1) 이어가기
+const o=League.create('che',5);o.v=1;for(const k of['money','moved','nos','ledger','hist','market','legends','legLog'])delete o[k];assert(!League.valid(o)&&League.valid(League.upgrade(o)));assert.equal(League.upgrade(o).money.che,0);
+console.log('통과',JSON.stringify(st),((Date.now()-t0)/1000).toFixed(1)+'초');
+for(const r of[1,7,14])console.log(r+'위 수입(8승6무)',sum(Market.income({w:8,d:6},r))/1e6+'M');
+console.log([95,91,88,85,82,80,77,75,72,70,67].map(o=>o+':'+PLAYERS.filter(p=>p.ovr===o).slice(0,1).map(p=>p.value/1e6+'M')).join(' '));
