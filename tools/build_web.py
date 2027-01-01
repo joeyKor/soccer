@@ -11,7 +11,6 @@ def sub(a, b):
 sub('<html lang="ko">', '<html lang="ko" data-nophoto>')
 sub('<title>', '<meta name="robots" content="noindex,nofollow">\n<title>')
 sub('<script src="data/credits.js"></script>\n', '')
-sub('>사진 출처</button>', '>게임 안내</button>')
 files = re.findall(r'(?:src|href)="((?:js|css|data)/[^"]+)"', html)
 for f in files:
     b = re.sub(rb'(?ms)^const LEGEND_CREDITS = \[.*?^\];\s*', b'', (R / f).read_bytes()); p = W / f; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(b)

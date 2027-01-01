@@ -23,12 +23,27 @@
 
   /* ---------- 하루에 할 수 있는 경기 수 ---------- */
   const LIMIT = { league: 3, friendly: 2 }; // friendly는 실시간 대전 (메뉴에서 뺀 친선 경기와 친구 팀 경기도 함께 센다)
-  const day = () => { const n = new Date(), d = `${n.getFullYear()}-${n.getMonth() + 1}-${n.getDate()}`, q = store.get('day') || S.day, num = v => Number.isInteger(v) && v > 0 ? v : 0; return q && q.d === d ? { d, league: num(q.league), friendly: num(q.friendly), room: q.room } : { d, league: 0, friendly: 0 }; };
-  const left = k => Math.max(0, LIMIT[k] - day()[k]);
+  /** 수학 놀이마다 오늘 받은 상금. 나눠 적기 전(ar, sy가 없는 날)의 기록은 장부에서 찾는다 */
+  const part = (q, k, d, text) => Number.isInteger(q[k]) && q[k] >= 0 ? q[k] : S.season ? S.season.ledger.filter(x => x.src === 'quiz' && x.day === d && x.text === text).reduce((n, x) => n + x.amt, 0) : 0;
+  const day = () => { const n = new Date(), d = `${n.getFullYear()}-${n.getMonth() + 1}-${n.getDate()}`, q = store.get('day') || S.day, num = v => Number.isInteger(v) && v > 0 ? v : 0; return q && q.d === d ? { d, league: num(q.league), friendly: num(q.friendly), quiz: num(q.quiz), ar: part(q, 'ar', d, '수식양궁 상금'), sy: part(q, 'sy', d, '심볼 로직 상금'), hanja: num(q.hanja), eng: num(q.eng), room: q.room, xl: num(q.xl), xf: num(q.xf), tl: num(q.tl), tf: num(q.tf) } : { d, league: 0, friendly: 0, quiz: 0, ar: 0, sy: 0, hanja: 0, eng: 0, xl: 0, xf: 0, tl: 0, tf: 0 }; }; // xl, xf: 관리자가 오늘만 더해 준 경기 수. tl, tf: 오늘 쓴 티켓
+  const MORE = { league: 'xl', friendly: 'xf' }, USED = { league: 'tl', friendly: 'tf' }, most = k => { const q = day(); return LIMIT[k] + q[MORE[k]] + q[USED[k]]; };
+  /** base: 티켓 없이 남은 횟수, usable: 오늘 쓸 수 있는 가진 티켓 */
+  const base = k => Math.max(0, most(k) - day()[k]), usable = k => Math.min(Market.tickets(S.season, k), Math.max(0, Market.USE - day()[USED[k]])), left = k => base(k) + usable(k);
   /** 경기를 시작할 때 센다. 중간에 나가도 돌려주지 않는다 */
-  const count = (k, room) => { const q = day(); q[k]++; if (room) q.room = room; S.day = q; store.set('day', q); };
+  const count = (k, room) => { const q = day(); if (!base(k) && usable(k) && Market.useTicket(S.season, k)) { q[USED[k]]++; saveSeason(); } q[k]++; if (room) q.room = room; S.day = q; store.set('day', q); };
   const KIND = { league: '리그 경기', friendly: '실시간 대전' };
-  const today = k => left(k) ? `오늘 ${KIND[k]}를 ${left(k)}번 더 할 수 있어요.`.replace('대전를', '대전을') : `오늘 할 수 있는 ${KIND[k]} ${LIMIT[k]}번을 모두 했어요. 내일 다시 만나요!`;
+  const today = k => left(k) ? `오늘 ${KIND[k]}를 ${left(k)}번 더 할 수 있어요.${usable(k) ? ` 티켓 ${usable(k)}장까지 더한 횟수예요.` : ''}`.replace('대전를', '대전을') : `오늘 할 수 있는 ${KIND[k]} ${most(k)}번을 모두 했어요. ${S.season && day()[USED[k]] < Market.USE ? '티켓이 있으면 더 할 수 있어요.' : '내일 다시 만나요!'}`;
+
+  /* ---------- 훈련 (문제 풀이) ---------- */
+  const QUIZ = 1500000, SUBJ = { math: 'quiz', hanja: 'hanja', eng: 'eng', ar: 'ar', sy: 'sy' }, HALF = { ar: 1, sy: 1 }, capOf = k => HALF[k] ? QUIZ / 2 : QUIZ; // 과목마다 하루에 받을 수 있는 상금. 수학은 수식양궁(ar)과 심볼 로직(sy)이 반씩이다. SUBJ는 fm.day에 적는 이름
+  const quizLeft = k => { const q = day(), l = Math.max(0, capOf(k) - q[SUBJ[k]]); return HALF[k] ? Math.min(l, Math.max(0, QUIZ - q.quiz)) : l; };
+  function training() {
+    cancelAnimationFrame(loop); const s = S.season; theme(s ? TM[s.me] : null);
+    Train.open({
+      app, store, won, ask, cap: capOf, team: () => s ? TM[s.me].name : '', left: quizLeft, cash: cashOf, exit: start, seed: () => Math.floor(Math.random() * 4294967296), crumb: t => { $('#crumb').textContent = t; },
+      reward(amt, text, k) { const g = s ? Math.min(amt, quizLeft(k)) : 0; if (!g) return 0; const q = day(); q[SUBJ[k]] += g; if (HALF[k]) q.quiz += g; S.day = q; store.set('day', q); Market.earn(s, 'quiz', g, text, q.d); saveSeason(); return g; }
+    });
+  }
 
   /* ---------- 친선전 내기 ---------- */
   const cashOf = () => S.season ? S.season.money[S.season.me] : 0;
@@ -163,9 +178,9 @@
 
   function tactics() {
     cancelAnimationFrame(loop); const me = TM[S.me], op = TM[S.op]; theme(me); $('#crumb').textContent = (S.mode === 'league' ? `${S.season.round + 1}라운드, ` : '') + `${home().name} 대 ${away().name}`;
-    app.innerHTML = `<div class="row"><h1>${josa(op.name, '과', '와')}의 경기 준비</h1><span class="sp"></span><button class="btn" data-a="op">${S.mode === 'league' ? '리그로 돌아가기' : '상대 바꾸기'}</button><button class="btn" data-a="auto">자동 선발</button><button class="btn main" data-a="go">경기 시작</button></div>${S.mode === 'league' ? '<p class="dim" style="margin:0 0 10px">막대는 남은 체력이에요. 많이 뛴 선수는 쉬게 하면 회복해요. 자동 선발은 체력까지 보고 뽑아요.</p>' : '<section class="bet" id="bt"></section>'}<p class="note" id="dy">${today(S.mode === 'league' ? 'league' : 'friendly')}</p><div id="bd"></div>`;
+    app.innerHTML = `<div class="row"><h1>${josa(op.name, '과', '와')}의 경기 준비</h1><span class="sp"></span><button class="btn" data-a="op">${S.mode === 'league' ? '리그로 돌아가기' : '상대 바꾸기'}</button><button class="btn" data-a="auto">자동 선발</button><button class="btn main" data-a="go">경기 시작</button></div>${S.mode === 'league' ? '<p class="dim" style="margin:0 0 10px">막대는 남은 체력이에요. 많이 뛴 선수는 쉬게 하면 회복해요. 자동 선발은 체력까지 보고 뽑아요.</p>' : '<section class="bet" id="bt"></section>'}<p class="note" id="dy">${today(S.mode === 'league' ? 'league' : 'friendly')}${tkBtn(S.mode === 'league' ? 'league' : 'friendly')}</p><div id="bd"></div>`;
     if (S.mode !== 'league') betBar($('#bt'), gap());
-    $('[data-a=go]').disabled = !left(S.mode === 'league' ? 'league' : 'friendly');
+    shopLink(tactics); $('[data-a=go]').disabled = !left(S.mode === 'league' ? 'league' : 'friendly');
     if (S.mode !== 'league') S.seed = Math.floor(Math.random() * 4294967296);
     const save = () => S.pal || store.set((S.mode === 'league' ? 'ltac.' : 'tac.') + S.me, S.tac); const b = board($('#bd'), S.tac, null, save, rival());
     $('[data-a=op]').onclick = () => S.mode === 'league' ? hub() : S.pal ? pals() : select('op');
@@ -304,11 +319,13 @@
   }
 
   /* ---------- 결과 ---------- */
+  const cash0 = v => v ? won(v) : '0유로', plus = v => (v < 0 ? '-' : '+') + cash0(Math.abs(v));
+  const payCard = q => `<section class="pay"><h2>이번 경기에서 번 돈과 쓴 돈</h2><div>${[[q.fee > 5e5 ? '승리 수당' : '무승부 수당', q.fee], ['홈 경기 입장료', q.gate], [q.old && q.pay > q.due ? '선수 주급 (밀린 주급도 함께)' : '선수 주급', -q.pay]].filter(x => x[1]).map(([n, v]) => `<span>${n}<b class="num ${v < 0 ? 'neg' : ''}">${plus(v)}</b></span>`).join('')}<span class="tot">${q.net < 0 ? '줄어든 돈' : '늘어난 돈'}<b class="num ${q.net < 0 ? 'neg' : ''}">${cash0(Math.abs(q.net))}</b></span></div><p>가진 돈은 <b>${cash0(cashOf())}</b>예요.${q.debt ? ` 돈이 모자라 주급 <b class="neg">${won(q.debt)}</b>가 밀렸어요. 다음에 번 돈으로 먼저 갚아요.` : ''}</p></section>`;
   function result(M) {
     if (!app.contains($('canvas'))) return; // 그 사이 다른 화면으로 나간 경우
     if (dlg.open) dlg.close();
     const H = home(), A = away(), [x, y] = M.score, K = FMView.kits(H, A), d = (x - y) * (S.side ? -1 : 1), league = S.mode === 'league';
-    if (league) { League.record(S.season, M); saveSeason(); }
+    const pay = league ? League.record(S.season, M) : null; if (league) saveSeason();
     const paid = !league && S.season && (!S.live || S.season.bet && S.season.bet.room === S.live.code) ? Market.settle(S.season, d) : null; if (paid !== null) saveSeason();
     const purse = paid === null ? '' : `<p class="purse ${paid > 0 ? 'w' : paid < 0 ? 'l' : ''}">${paid > 0 ? `승리 상금 <b>${won(paid)}</b>를 받았어요!` : paid < 0 ? `경기에 져서 <b>${won(-paid)}</b>를 상대에게 주었어요.` : '비겨서 상금으로 낸 돈을 돌려받았어요.'} 가진 돈은 ${cashOf() ? won(cashOf()) : '0유로'}예요.</p>`;
     const rate = id => { const q = M.pstats[id]; return Math.max(3, Math.min(10, q.r + (M.score[q.side] > M.score[1 - q.side] ? .35 : M.score[q.side] < M.score[1 - q.side] ? -.25 : 0))); };
@@ -320,7 +337,7 @@
     app.innerHTML = `<div class="row"><h1>${d > 0 ? '이겼습니다!' : d < 0 ? '아쉽게 졌습니다' : '비겼습니다'}</h1><span class="sp"></span>${S.live ? '<button class="btn main" data-a="lv">새 대전 하기</button>' : league ? '<button class="btn main" data-a="hub">순위표 보기</button>' : left('friendly') ? '<button class="btn" data-a="op">다른 상대</button><button class="btn main" data-a="re">다시 경기</button>' : '<button class="btn main" data-a="hm">홈으로</button>'}</div>
       <div class="score" style="margin-top:16px;--hc:${K[0].c};--hx:${on(K[0].c)};--ac:${K[1].c};--ax:${on(K[1].c)}"><div class="h">${H.name}</div><div class="m"><strong>${x} : ${y}</strong><small>경기 종료</small></div><div class="a">${A.name}</div></div>
       <div class="row" style="margin:8px 0 16px;justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><span style="flex:1;text-align:right">${goals(0)}</span><span style="width:90px"></span><span style="flex:1">${goals(1)}</span></div>
-      ${purse}${review(M)}<div class="res"><button class="card" style="margin:0" data-info="${best}">${av(BY[best])}<div><span class="dim">오늘의 선수</span><h2>${esc(BY[best].name)}</h2><span>${TM[BY[best].team].name}, 평점 ${rate(best).toFixed(1)}</span></div></button><div class="stats">${statRows(M)}</div>${tbl(H, 0)}${tbl(A, 1)}</div>`;
+      ${pay ? payCard(pay) : ''}${purse}${review(M)}<div class="res"><button class="card" style="margin:0" data-info="${best}">${av(BY[best])}<div><span class="dim">오늘의 선수</span><h2>${esc(BY[best].name)}</h2><span>${TM[BY[best].team].name}, 평점 ${rate(best).toFixed(1)}</span></div></button><div class="stats">${statRows(M)}</div>${tbl(H, 0)}${tbl(A, 1)}</div>`;
     scrollTo(0, 0);
     if (S.live) {
       const R = S.live, note = t => $('.score').insertAdjacentHTML('beforebegin', `<p class="note">${t}</p>`); let told = false;
@@ -335,29 +352,48 @@
 
   /* ---------- 첫 화면 ---------- */
   const coach = () => { const n = S.name || store.get('name'); return typeof n === 'string' ? n.trim().slice(0, 10) : ''; };
+  /** 경기장 배경(title.js) 위에 내용을 얹는다. 게임을 켠 뒤 처음 한 번은 시작 버튼만 보이고, 누르면 슛과 함께 내용이 나온다 */
+  function stage(html, t, ready) {
+    cancelAnimationFrame(loop); theme(null); $('#homeBtn').hidden = true; $('#crumb').textContent = ''; const wait = !S.open;
+    app.innerHTML = `<section class="gh${wait ? ' wait' : ''}"><canvas class="sc" aria-hidden="true"></canvas><h1 class="sr">Math Soccer</h1>${wait ? '<button class="go1" data-a="st">시작하기</button>' : ''}<div class="gh-in">${html}</div></section>`;
+    const box = $('.gh'), c1 = t ? t.c1 : '#0f6b45', any = l => l[Math.floor(Math.random() * l.length)], n = () => 2 + Math.floor(Math.random() * 8), words = [];
+    for (let i = 0; i < 6; i++) { const a = n(), b = n(), c = n(), h = any(HANJA[2].list), e = any(English.ALL); words.push(i % 2 ? `${a} × ${b} = ${a * b}` : `(${a} + ${b}) × ${c} = ${(a + b) * c}`, `${h[0]} ${h[1]}`, `${e.w} ${e.m}`); }
+    const sc = Title.scene($('.sc'), { c1, fg: on(c1) === '#fff' || on(c1) === '#ffffff' ? '#ffffff' : '#13231b', flags: TEAMS.map(q => [q.c1, q.c2]), words, wait });
+    if (!wait) ready(); else { const st = $('.go1'); box.onclick = () => { if (!box.isConnected) return; box.onclick = null; st.disabled = true; sc.kick(() => { S.open = true; if (!box.isConnected) return; box.classList.remove('wait'); st.remove(); ready(); }); }; st.focus({ preventScroll: true }); }
+    scrollTo(0, 0);
+  }
   /** 감독 이름 정하기. 이 기기에만 저장하고 서버로 보내지 않는다 (온라인에서는 골라 쓰는 별명) */
   function naming() {
-    const old = coach(); theme(null); $('#homeBtn').hidden = !old; $('#crumb').textContent = '';
-    app.innerHTML = `<section class="room nmg"><h1>${old ? '감독 이름 바꾸기' : '감독님, 이름을 알려 주세요'}</h1><form id="nf"><label for="ni">감독 이름 (10글자까지)</label><input id="ni" maxlength="10" autocomplete="off" spellcheck="false" value="${esc(old)}"><button class="btn main">${old ? '바꾸기' : '감독 시작하기'}</button></form><p class="note" id="nn" role="status" hidden></p><p class="dim">이름은 이 기기에만 저장돼요. 친구와 온라인으로 경기할 때는 이름 대신 별명이 보여요.</p></section>`;
+    const old = coach();
+    stage(`<div class="gh-n"><h2>${old ? '감독 이름 바꾸기' : '감독님, 이름을 알려 주세요'}</h2><form id="nf"><label for="ni">감독 이름 (10글자까지)</label><input id="ni" maxlength="10" autocomplete="off" spellcheck="false" value="${esc(old)}"><button class="btn main">${old ? '바꾸기' : '감독 시작하기'}</button></form><p class="note" id="nn" role="status" hidden></p><p class="dim">이름은 이 기기에만 저장돼요. 친구와 온라인으로 경기할 때는 이름 대신 별명이 보여요.</p>${old ? '<button class="lk" data-a="bk">바꾸지 않고 돌아가기</button>' : ''}</div>`, S.season && TM[S.season.me], () => $('#ni').focus({ preventScroll: true }));
+    if (old) $('[data-a=bk]').onclick = start;
     $('#nf').onsubmit = e => { e.preventDefault(); const n = $('#ni').value.replace(/\s+/g, ' ').trim(); if (!n) { $('#nn').textContent = '이름을 한 글자 이상 적어 주세요.'; $('#nn').hidden = false; return; } S.name = n; store.set('name', n); start(); };
-    $('#ni').focus(); scrollTo(0, 0);
   }
   function start() {
-    cancelAnimationFrame(loop); theme(null); $('#homeBtn').hidden = true; $('#crumb').textContent = '';
-    const q = League.upgrade(store.get('season')), ok = League.valid(q); S.pal = null; if (S.live) { S.live.leave(); S.live = null; } roster(null); S.season = ok ? q : null;
-    if (!coach()) return naming();
-    const t = ok && TM[q.me], rank = ok && League.table(q).findIndex(r => r.id === q.me) + 1;
-    app.innerHTML = `<h1>${esc(coach())} 감독님, ${ok ? '다시 오셨네요' : '어떤 경기를 할까요?'}</h1><button class="lk" data-a="nm">이름 바꾸기</button><p class="today">오늘 남은 경기: <b>리그 ${left('league')}번</b>, <b>실시간 대전 ${left('friendly')}번</b></p>${q && !ok ? `<p class="dim">리그가 ${TEAMS.length}팀으로 바뀌어 예전 리그는 이어서 할 수 없어요. 새 리그를 시작해 주세요.</p>` : ''}<div class="menu">
-      ${ok ? `<button class="team big" data-a="go" style="--tc:${t.c1};--tc2:${t.c2};--tx:${on(t.c1)}"><small>리그 이어하기</small><b>${t.name}</b><span>${q.no}번째 시즌, ${q.market ? '이적 시장 진행 중' : League.done(q) ? `최종 ${rank}위` : q.round ? `${q.round}라운드까지 마침, 현재 ${rank}위` : '개막 전'}</span></button>` : ''}
-      <button class="opt" data-a="new"><b>새 리그 시작</b><span>${TEAMS.length}팀이 홈과 원정으로 두 번씩, ${League.ROUNDS}라운드를 치러요. 시작 자금은 ${won(Market.START)}예요.</span></button>
-      <button class="opt" data-a="lv"><b>실시간 대전</b><span>방 코드로 만나서 친구와 동시에 들어와 직접 감독해요. 한 경기는 1분 30초예요.</span></button>
-      <button class="opt" data-a="mv"><b>저장 옮기기</b><span>하던 리그를 파일로 만들어 다른 컴퓨터나 휴대폰에서 이어서 해요.</span></button></div>`;
-    $('[data-a=nm]').onclick = naming; if (ok) $('[data-a=go]').onclick = hub;
-    const fresh = () => { S.mode = 'league'; select(); };
-    $('[data-a=new]').onclick = () => ok ? ask('새 리그를 시작할까요?', `${t.name}의 ${q.no}번째 시즌 기록이 지워지고 되돌릴 수 없어요.`, '지우고 새로 시작', fresh) : fresh();
-    $('[data-a=mv]').onclick = () => move(ok ? q : null);
-    const need = fn => () => ok ? fn() : ask('먼저 내 팀이 필요해요', '리그를 시작해 팀을 고르면 그 팀으로 친구와 대전할 수 있어요.', '리그 시작', fresh);
-    $('[data-a=lv]').onclick = need(lobby);
+    const q = League.upgrade(store.get('season')), ok = League.valid(q); S.pal = null; S.season = ok ? q : null; if (S.live) { S.live.leave(); S.live = null; }
+    const best = id => SQ[id].slice().sort((a, b) => b.ovr - a.ovr)[0]; let big = '';
+    if (ok) {
+      roster(q); const t = TM[q.me], rank = League.table(q).findIndex(r => r.id === q.me) + 1, play = !q.market && !League.done(q) && !League.hasMine(q), m = play && q.fixtures[q.round][League.myIndex(q)], h = m && m[0] === q.me, op = m && TM[m[h ? 1 : 0]];
+      big = `<button class="gt big" data-a="go" style="--tc:${t.c1};--tx:${on(t.c1)}"><small>리그 이어하기</small><b>${t.name}</b><span>${q.no}번째 시즌${q.round ? `, ${League.done(q) ? '최종' : '현재'} ${rank}위` : ''}</span><span class="vs">${av(best(q.me))}${op ? `<i>대</i>${av(best(op.id))}<em>${q.round + 1}라운드 ${h ? '홈' : '원정'} 경기<br><b>${op.name}</b></em>` : `<em><b>${q.market ? '이적 시장이 열려 있어요' : League.done(q) ? '시즌이 끝났어요' : '다른 팀 경기가 남았어요'}</b></em>`}</span><span class="lf">${left('league') ? `오늘 ${left('league')}경기 더 할 수 있어요` : '오늘 리그 경기를 모두 했어요'}</span></button>`;
+    } else big = `<button class="gt big" data-a="new" style="--tc:#0f6b45;--tx:#fff"><small>여기서 시작해요</small><b>새 리그 시작</b><span>${TEAMS.length}팀 가운데 내 팀을 고르고 ${League.ROUNDS}라운드를 치러요.</span><span class="vs">${['mci', 'bar', 'rma', 'bay'].map(id => TM[id] && SQ[id] ? av(best(id)) : '').join('')}</span><span class="lf">시작 자금 ${won(Market.START)}</span></button>`;
+    roster(null); S.season = ok ? q : null; if (!coach()) return naming();
+    const pz = k => quizLeft(k) ? won(quizLeft(k)) : '완료';
+    stage(`<div class="hud"><button data-a="nm" aria-label="${esc(coach())} 감독, 이름 바꾸기"><b>${esc(coach())}</b> 감독</button>${ok ? `<span><i>가진 돈 </i><b class="num">${cash0(cashOf())}</b></span>` : ''}</div>
+      ${q && !ok ? `<p class="note">리그가 ${TEAMS.length}팀으로 바뀌어 예전 리그는 이어서 할 수 없어요. 새 리그를 시작해 주세요.</p>` : ''}<div class="gg">${big}
+      <button class="gt tr1" data-a="tn"><b>훈련</b><span>문제를 풀어 선수 살 돈을 벌어요.</span><span class="art" aria-hidden="true">7×8<i class="hj">學</i></span><span class="lf">오늘 남은 상금<br>수학 ${pz('math')}<br>한자 ${pz('hanja')}<br>영어 ${pz('eng')}</span></button>
+      <button class="gt du" data-a="lv"><b>실시간 대전</b><span>방 코드로 만나 친구와 겨뤄요.</span><span class="art" aria-hidden="true">1:1</span><span class="lf">${left('friendly') ? `오늘 ${left('friendly')}번 더 할 수 있어요` : '오늘 대전을 모두 했어요'}</span></button>
+      ${ok ? `<button class="gt sh" data-a="sh"><b>상점</b><span>티켓을 사면 경기를 더 할 수 있어요.</span><span class="lf">리그 티켓 ${Market.tickets(q, 'league')}장<br>대전 티켓 ${Market.tickets(q, 'friendly')}장</span></button>` : ''}</div>
+      <div class="gl"><button data-a="set">설정</button></div>`, ok && TM[q.me], () => {});
+    const fresh = () => { S.mode = 'league'; select(); }, t = ok && TM[q.me];
+    $('[data-a=nm]').onclick = naming; $('[data-a=tn]').onclick = training; $('[data-a=set]').onclick = setup; if (ok) { $('[data-a=go]').onclick = hub; $('[data-a=sh]').onclick = () => shop(start); }
+    const again = () => ok ? ask('새 리그를 시작할까요?', `${t.name}의 ${q.no}번째 시즌 기록이 지워지고 되돌릴 수 없어요.`, '지우고 새로 시작', fresh) : fresh();
+    if (!ok) $('[data-a=new]').onclick = again;
+    function setup() { // 자주 쓰지 않는 메뉴는 여기에 모은다
+      const L = [ok && ['새 리그 시작', '지금 리그를 지우고 처음부터 해요.', again], ['저장 옮기기', '다른 기기에서 이어서 해요.', () => move(ok ? q : null)], [PHOTO ? '사진 출처' : '게임 안내', PHOTO ? '게임에 쓴 사진을 찍은 사람들이에요.' : '이 게임을 소개해요.', credits], ['관리자', '비밀번호가 필요해요.', admin]].filter(Boolean);
+      dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>설정</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><div class="set">${L.map((x, i) => `<button data-i="${i}"><b>${x[0]}</b><span class="dim">${x[1]}</span></button>`).join('')}</div>`;
+      $('[data-a=x]', dlg).onclick = () => dlg.close(); $$('[data-i]', dlg).forEach(b => b.onclick = () => { dlg.close(); L[b.dataset.i][2](); }); dlg.showModal();
+    }
+    $('[data-a=lv]').onclick = () => ok ? lobby() : ask('먼저 내 팀이 필요해요', '리그를 시작해 팀을 고르면 그 팀으로 친구와 대전할 수 있어요.', '리그 시작', fresh);
   }
 
   /* ---------- 친구 팀과 경기 (사용자 요청으로 홈 메뉴에서 뺐다. 다시 쓰려면 start()에 pals()를 부르는 버튼을 넣는다) ---------- */
@@ -390,7 +426,7 @@
   /* ---------- 실시간 대전 (통신은 live.js) ---------- */
   function lobby() {
     cancelAnimationFrame(loop); const s = S.season; S.mode = 'friendly'; S.me = s.me; S.side = 0; S.pal = {}; S.op = null; roster(s); theme(TM[s.me]); $('#crumb').textContent = '실시간 대전'; let nick = myNick();
-    app.innerHTML = `<div class="row"><h1>실시간 대전</h1><span class="sp"></span></div><p class="dim">둘이 동시에 들어와 직접 감독해요. 모두 체력 100으로 시작하고, 리그 기록은 바뀌지 않아요. 방을 만든 사람이 승리 상금을 정하면 둘이 똑같이 내고, 이긴 사람이 받아요.</p><p class="note">${today('friendly')}</p><p>내 별명 <b id="nk">${Net.nick(nick)}</b> <button class="btn" data-a="nk">다른 별명</button></p>
+    app.innerHTML = `<div class="row"><h1>실시간 대전</h1><span class="sp"></span></div><p class="dim">둘이 동시에 들어와 직접 감독해요. 모두 체력 100으로 시작하고, 리그 기록은 바뀌지 않아요. 방을 만든 사람이 승리 상금을 정하면 둘이 똑같이 내고, 이긴 사람이 받아요.</p><p class="note">${today('friendly')}${tkBtn('friendly')}</p><p>내 별명 <b id="nk">${Net.nick(nick)}</b> <button class="btn" data-a="nk">다른 별명</button></p>
       <div class="pals"><section><h2>방 만들기</h2><p class="dim">방 코드가 나오면 친구에게 알려 주세요.</p><label class="ck"><input type="checkbox" id="nl" ${S.noLeg ? 'checked' : ''}> 두 팀 모두 레전드 없이</label><div class="bet" id="bt"></div><p><button class="btn main" data-a="mk">방 만들기</button></p></section>
       <section><h2>친구 방에 들어가기</h2><form id="pf"><label for="pi">친구에게 받은 방 코드 6글자</label><input id="pi" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QP"><button class="btn main">들어가기</button></form></section></div><p class="note" id="lm" role="status" hidden></p>`;
     const say = t => { const m = $('#lm'); if (m) { m.textContent = t; m.hidden = !t; } }, btns = ['[data-a=mk]', '#pf button'].map(q => $(q)), team = () => ({ v: Net.V, nick, team: s.me, data: Net.pack(SQ[s.me], load(s.me)) });
@@ -398,7 +434,7 @@
       if (!left('friendly')) return say(today('friendly')); btns.forEach(b => b.disabled = true); say(t);
       try { const R = await fn(); if (!btns[0].isConnected) return R.leave(); enterRoom(R); } catch (e) { say(WHY[e.why] || WHY.net); btns.forEach(b => b.disabled = false); }
     };
-    betBar($('#bt'), null); if (!left('friendly')) btns.forEach(b => b.disabled = true);
+    shopLink(lobby); betBar($('#bt'), null); if (!left('friendly')) btns.forEach(b => b.disabled = true);
     $('[data-a=nk]').onclick = () => { nick = Net.rnd(Net.NICKS); store.set('nick', nick); $('#nk').textContent = Net.nick(nick); };
     $('[data-a=mk]').onclick = () => { S.noLeg = $('#nl').checked; go(() => Live.create(team(), S.noLeg, stakeOf()), '방을 만드는 중이에요.'); };
     $('#pf').onsubmit = e => { e.preventDefault(); const c = Net.clean($('#pi').value); if (!Net.okCode(c)) return say('코드는 6글자예요. I, O, 0, 1은 쓰지 않아요.'); go(() => Live.join(c, team(), cashOf()), '방에 들어가는 중이에요.'); }; scrollTo(0, 0);
@@ -452,6 +488,50 @@
     store.set('pals', [{ code, name: TM.pal.name }].concat(old.filter(z => z.code !== code)).slice(0, 5)); tactics();
   }
 
+  /* ---------- 상점 ---------- */
+  const TKN = { league: '리그 티켓', friendly: '대전 티켓' }, studied = () => { const q = day(); return q.quiz + q.hanja + q.eng > 0; };
+  /** 오늘 경기를 다 했을 때 안내 옆에 붙는 버튼 */
+  const tkBtn = k => S.season && !left(k) && day()[USED[k]] < Market.USE ? ` <button type="button" class="btn" data-shop>티켓 사기</button>` : '';
+  const shopLink = back => { const b = $('[data-shop]', app); if (b) b.onclick = () => shop(back); };
+  function shop(back) {
+    cancelAnimationFrame(loop); const s = S.season; theme(TM[s.me]); $('#crumb').textContent = '상점'; scrollTo(0, 0);
+    const draw = msg => {
+      const ok = studied(), card = k => {
+        const n = Market.tickets(s, k), u = day()[USED[k]], why = Market.ticketBlocked(s, k, ok), price = Market.TICKET[k];
+        return `<section class="tk ${k}"><div class="tk-m"><small>${KIND[k]} 1번</small><h2>${TKN[k]}</h2><p>오늘 ${KIND[k]} ${LIMIT[k]}번을 다 한 뒤에 한 번 더 할 수 있어요.</p><p class="tk-n"><b>${n}장</b> 가지고 있어요. 오늘 ${Market.USE}장 가운데 ${u}장을 썼어요.</p></div><div class="tk-s"><b class="num">${won(price)}</b><button class="btn" data-buy="${k}" ${why ? 'disabled' : ''}>${why === 'full' ? `${Market.HOLD}장 다 모음` : why === 'poor' ? '돈이 모자라요' : '사기'}</button></div></section>`;
+      };
+      app.innerHTML = `<div class="row"><h1>상점</h1><span class="sp"></span><button class="btn" data-a="bk">뒤로</button></div><p>가진 돈 <b class="num">${cash0(cashOf())}</b></p>${ok ? '' : '<p class="note">오늘 훈련에서 상금을 한 번이라도 받으면 티켓을 살 수 있어요. <button type="button" class="btn" data-a="tn">훈련하러 가기</button></p>'}<p class="note" id="sm" role="status" ${msg ? '' : 'hidden'}>${msg || ''}</p>
+        <div class="tks">${Object.keys(Market.TICKET).map(card).join('')}</div><ul class="dim tk-r"><li>티켓은 경기를 시작할 때 저절로 쓰여요.</li><li>종류마다 하루에 ${Market.USE}장까지 쓸 수 있고, ${Market.HOLD}장까지 모아 둘 수 있어요.</li><li>경기를 중간에 나가면 티켓은 돌아오지 않아요.</li></ul>`;
+      $('[data-a=bk]').onclick = back; if (!ok) $('[data-a=tn]').onclick = training;
+      $$('[data-buy]').forEach(b => b.onclick = () => { const k = b.dataset.buy; ask(`${TKN[k]}을 살까요?`, `${won(Market.TICKET[k])}를 내고, 사고 나면 ${cash0(cashOf() - Market.TICKET[k])}가 남아요. 산 티켓은 되팔 수 없어요.`, '사기', () => { const y = Market.buyTicket(s, k, studied()); if (y) saveSeason(); draw(y ? `${TKN[k]}을 샀어요. 이제 ${Market.tickets(s, k)}장이 있어요.` : '티켓을 살 수 없었어요. 다시 확인해 주세요.'); }); });
+    };
+    draw('');
+  }
+
+  /* ---------- 관리자 모드: 오늘 할 수 있는 경기 수를 늘린다 ---------- */
+  // 비밀번호는 그대로 적지 않고 계산한 값만 둔다. 서버가 없는 게임이라 아이가 함부로 누르지 못하게 하는 정도의 잠금이다
+  const PIN = 3599071094, pin = t => { let h = 2166136261; for (const c of 'math-soccer:' + t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; }, EXTRA = 20, TRIES = 5, REST = 60000;
+  function admin() {
+    const top = t => `<div class="row"><h2>${t}</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div>`, out = () => { $('[data-a=x]', dlg).onclick = () => dlg.close(); };
+    dlg.className = 'small'; dlg.onclose = null;
+    dlg.innerHTML = `${top('관리자 모드')}<form id="af" class="adm-f"><label for="ap">비밀번호</label><input id="ap" type="password" inputmode="numeric" autocomplete="off" maxlength="12"><button class="btn main">들어가기</button></form><p class="note" id="am" role="status" hidden></p>`;
+    const inp = $('#ap'), say = t => { const m = $('#am'); m.textContent = t; m.hidden = false; }; out();
+    $('#af').onsubmit = e => {
+      e.preventDefault(); const q = store.get('adm') || {}, wait = Math.min(q.t - Date.now(), REST); if (wait > 0) { inp.value = ''; return say(`여러 번 틀렸어요. ${Math.ceil(wait / 1000)}초 뒤에 다시 해 주세요.`); }
+      if (!inp.value) return say('비밀번호를 써 주세요.');
+      if (pin(inp.value) === PIN) { store.set('adm', {}); return panel(); }
+      const n = (q.n || 0) + 1; store.set('adm', n >= TRIES ? { t: Date.now() + REST } : { n }); inp.value = ''; inp.focus(); say(n >= TRIES ? '여러 번 틀렸어요. 1분 뒤에 다시 해 주세요.' : '비밀번호가 달라요.');
+    };
+    function panel() {
+      dlg.onclose = () => { dlg.onclose = null; start(); }; // 홈 화면의 남은 횟수를 고쳐 쓴다
+      dlg.innerHTML = `${top('관리자 모드')}<p class="dim">오늘 할 수 있는 경기를 늘려요. 밤 12시가 지나면 원래 횟수로 돌아가요.</p>${Object.keys(LIMIT).map(k => `<div class="adm"><div><b>${KIND[k]}</b><span data-n="${k}" role="status"></span></div><button class="btn" data-m="${k}" aria-label="${KIND[k]} 1번 빼기">1번 빼기</button><button class="btn main" data-p="${k}" aria-label="${KIND[k]} 1번 추가">1번 추가</button></div>`).join('')}`; out();
+      const show = () => Object.keys(LIMIT).forEach(k => { const x = day()[MORE[k]]; $(`[data-n=${k}]`, dlg).innerHTML = `오늘 <b class="num">${base(k)}번</b> 남음 (기본 ${LIMIT[k]}번${x ? `, 추가 ${x}번` : ''})`; $(`[data-m=${k}]`, dlg).disabled = !x || !base(k); $(`[data-p=${k}]`, dlg).disabled = x >= EXTRA; });
+      const add = (k, v) => { const q = day(), x = MORE[k]; if (v < 0 && !base(k)) return show(); q[x] = Math.max(0, Math.min(EXTRA, q[x] + v)); S.day = q; store.set('day', q); show(); };
+      $$('[data-p]', dlg).forEach(b => b.onclick = () => add(b.dataset.p, 1)); $$('[data-m]', dlg).forEach(b => b.onclick = () => add(b.dataset.m, -1)); show(); $('[data-p]', dlg).focus();
+    }
+    dlg.showModal(); inp.focus();
+  }
+
   /* ---------- 저장 옮기기 ---------- */
   const about = q => `${TM[q.me].name}, ${q.no}번째 시즌 ${q.round ? `${q.round}라운드까지` : '개막 전'}`;
   const TAC = /^l?tac\.[a-z]+$/;
@@ -465,7 +545,7 @@
     $('[data-a=x]', dlg).onclick = () => dlg.close();
     $('[data-a=sv]', dlg).onclick = () => {
       const tac = {}; TEAMS.forEach(t => ['tac.', 'ltac.'].forEach(k => { const v = store.get(k + t.id); if (v) tac[k + t.id] = v; }));
-      const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({ game: 'eleven', season: cur, tac })], { type: 'application/json' }));
+      const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({ game: 'eleven', season: cur, tac, hanja: Hanja.clean(store.get('hanja')), eng: English.clean(store.get('eng')) })], { type: 'application/json' }));
       a.href = url; a.download = `MathSoccer_${TM[cur.me].name.replace(/\s/g, '')}_${cur.no}시즌_${cur.round}라운드.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
       say('저장 파일을 만들었어요. 다운로드 폴더를 확인해 주세요.');
     };
@@ -474,7 +554,8 @@
       const f = file.files[0]; file.value = ''; if (!f) return;
       let d = null; try { d = f.size < 1e6 ? readSave(JSON.parse(await f.text())) : null; } catch (e) { d = null; }
       if (!d) return say('이 파일은 불러올 수 없어요. 저장 옮기기에서 만든 파일인지 확인해 주세요.');
-      const put = () => { const ok = store.set('season', d.season) && Object.keys(d.tac).every(k => store.set(k, d.tac[k])); start(); if (!ok) ask('저장하지 못했어요', '이 브라우저의 저장 공간을 쓸 수 없어요.', '확인', () => {}); };
+      const put = () => { const ok = store.set('season', d.season) && Object.keys(d.tac).every(k => store.set(k, d.tac[k])); const mine = Hanja.clean(store.get('hanja')); Object.keys(d.hanja).forEach(c => mine[c] = Math.max(d.hanja[c], mine[c] || 0)); store.set('hanja', mine); store.set('eng', English.merge(store.get('eng'), d.eng)); start(); // 외운 한자는 두 기기 중 더 잘한 기록을 남긴다
+        if (!ok) ask('저장하지 못했어요', '이 브라우저의 저장 공간을 쓸 수 없어요.', '확인', () => {}); };
       dlg.close(); if (cur) ask('이 리그로 바꿀까요?', `불러올 리그: ${about(d.season)}<br>지금 이 기기의 리그(${about(cur)})는 지워지고 되돌릴 수 없어요.`, '바꾸기', put); else put();
     };
     dlg.showModal();
@@ -488,7 +569,7 @@
     if (!Object.values(s.cond).every(e => e >= 0 && e <= 100) || !s.legLog.every(q => q && Object.hasOwn(BY, q.id)) || !s.hist.every(q => q && Object.hasOwn(TM, q.champ)) || !s.ledger.every(q => q && Number.isFinite(q.amt) && typeof q.text === 'string')) return null;
     try { League.table(s); } catch (e) { return null; }
     const tac = {}; Object.keys(d.tac || {}).filter(k => TAC.test(k) && TM[k.split('.')[1]]).forEach(k => tac[k] = d.tac[k]);
-    return { season: s, tac };
+    return { season: s, tac, hanja: Hanja.clean(d.hanja), eng: English.clean(d.eng) };
   }
   function ask(title, text, yes, fn) {
     dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><span class="sp"></span><button class="btn" data-a="x">취소</button><button class="btn main" data-a="ok">${yes}</button></div>`;
@@ -530,7 +611,7 @@
     };
     $$('[data-k]').forEach(b => b.onclick = () => { tab = b.dataset.k; lead(); }); $('#pv').onclick = () => { view--; fix(); }; $('#nx').onclick = () => { view++; fix(); }; lead(); fix();
     $$('[data-team]').forEach(r => r.onclick = () => teamInfo(r.dataset.team));
-    $('[data-a=hall]').onclick = hall;
+    $('[data-a=hall]').onclick = hall; $('[data-a=book]').onclick = book; $('[data-a=tn]').onclick = training; $('[data-a=sh]').onclick = () => shop(hub); shopLink(hub);
     if (end) $('[data-a=mk]').onclick = () => { Market.open(s); saveSeason(); hub(); };
     else $('[data-a=prep]').onclick = () => { tactics(); scrollTo(0, 0); };
   }
@@ -578,11 +659,11 @@
   }
 
   /* ---------- 명예의 전당 ---------- */
-  const wallet = s => `<div class="wal"><span>가진 돈 <b class="num">${won(s.money[s.me])}</b></span><span class="legs">${Object.keys(s.legends).map(id => `<span title="${esc(BY[id].short)}, 리그 ${s.legends[id].left}경기 남음">${av(BY[id])}<small class="num">${s.legends[id].left}경기</small></span>`).join('')}</span><span class="sp"></span><button class="btn gold" data-a="hall">명예의 전당</button></div>`;
+  const wallet = s => `<div class="wal"><span>가진 돈 <b class="num">${cash0(s.money[s.me])}</b><small class="dim">경기마다 주급 ${won(Market.wages(s.me))}</small></span><span class="legs">${Object.keys(s.legends).map(id => `<span title="${esc(BY[id].short)}, 리그 ${s.legends[id].left}경기 남음">${av(BY[id])}<small class="num">${s.legends[id].left}경기</small></span>`).join('')}</span><span class="sp"></span><button class="btn" data-a="tn">훈련</button><button class="btn" data-a="sh">상점</button><button class="btn" data-a="book">장부</button><button class="btn gold" data-a="hall">명예의 전당</button></div>${s.debt ? `<p class="note">주급 ${won(s.debt)}가 밀려 있어요. 돈을 벌면 먼저 갚고, 다 갚을 때까지 선수를 데려올 수 없어요.</p>` : ''}`;
   function notes(s) {
     const gone = s.legLog.filter(q => q.no === s.no && q.round === s.round), soon = Object.keys(s.legends).filter(id => s.legends[id].left <= 5);
     const tiredXi = League.done(s) || s.market ? [] : S.tac.xi.filter(id => condOf(id) < 93);
-    return (League.done(s) || s.market ? '' : `<p class="note">${today('league')}</p>`) + (tiredXi.length ? `<p class="note">선발 ${tiredXi.length}명에게 지난 경기의 피로가 남아 있어요. 경기 준비에서 쉬게 할 선수를 골라 보세요.</p>` : '') + gone.map(q => `<p class="note">${josa(BY[q.id].short, '이', '가')} ${Market.LEG_GAMES}경기 동안 ${q.g}골 ${q.a}도움을 남기고 명예의 전당으로 돌아갔어요. 빈자리는 다른 선수로 채웠어요.</p>`).join('') + soon.map(id => `<p class="note">${josa(BY[id].short, '과', '와')} 함께할 리그 경기가 ${s.legends[id].left}경기 남았어요.</p>`).join('');
+    return (League.done(s) || s.market ? '' : `<p class="note">${today('league')}${tkBtn('league')}</p>`) + (tiredXi.length ? `<p class="note">선발 ${tiredXi.length}명에게 지난 경기의 피로가 남아 있어요. 경기 준비에서 쉬게 할 선수를 골라 보세요.</p>` : '') + gone.map(q => `<p class="note">${josa(BY[q.id].short, '이', '가')} ${Market.LEG_GAMES}경기 동안 ${q.g}골 ${q.a}도움을 남기고 명예의 전당으로 돌아갔어요. 빈자리는 다른 선수로 채웠어요.</p>`).join('') + soon.map(id => `<p class="note">${josa(BY[id].short, '과', '와')} 함께할 리그 경기가 ${s.legends[id].left}경기 남았어요.</p>`).join('');
   }
   function hall() {
     const s = S.season, cash = s.money[s.me], tiers = [['3,000만 유로까지', 0, 3e7], ['6,000만 유로까지', 3e7, 6e7], ['1억 유로까지', 6e7, 1e8], ['역대 최고의 선수들', 1e8, 1e12]]; scrollTo(0, 0);
@@ -611,29 +692,42 @@
 
   /* ---------- 이적 시장 ---------- */
   const mk = { tab: 'buy', pos: '', team: '', sort: 'ovr', can: false, n: 40 };
+  /* ---------- 장부 ---------- */
+  const SRC = { start: '시작 자금', refund: '대여비 돌려받음', fee: '경기 수당', gate: '입장료', prize: '시즌 상금', quiz: '훈련 상금', sale: '선수 판매', bet: '실시간 대전 상금', ticket: '티켓', wage: '선수 주급', buy: '선수 영입', legend: '레전드 대여' };
+  function bookHtml(s) {
+    const o = Market.book(s), k = Object.keys(SRC).filter(q => o[q]), up = k.filter(q => o[q] > 0), dn = k.filter(q => o[q] < 0), sum = l => l.reduce((n, q) => n + o[q], 0), max = Math.max(1, ...k.map(q => Math.abs(o[q])));
+    const first = s.money[s.me] - sum(k), col = (t, l, c) => `<div class="list"><h3>${t} <b class="num ${c}">${cash0(Math.abs(sum(l)))}</b></h3>${l.sort((a, b) => Math.abs(o[b]) - Math.abs(o[a])).map(q => `<div class="bk bar"><span>${SRC[q]}<i class="${c}" style="width:${Math.max(2, Math.abs(o[q]) / max * 100)}%"></i></span><b class="num">${won(Math.abs(o[q]))}</b></div>`).join('') || '<p class="dim" style="padding:0 14px">아직 없어요.</p>'}</div>`;
+    return `<p>${first ? `${s.no}번째 시즌을 <b>${cash0(Math.max(0, first))}</b>로 시작해서 ` : ''}지금 가진 돈은 <b>${cash0(s.money[s.me])}</b>예요.${s.debt ? ` 밀린 주급은 <b class="neg">${won(s.debt)}</b>예요.` : ''}</p><div class="res bks">${col('이번 시즌에 번 돈', up, 'pos')}${col('이번 시즌에 쓴 돈', dn, 'neg')}</div>
+      <div class="list" style="margin-top:14px"><h3>최근 기록</h3>${s.ledger.slice(0, 40).map(q => `<div class="bk"><span>${esc(q.text)}<span class="dim">${q.parts ? '<br>' + ['fee', 'gate', 'wage'].filter(x => q.parts[x]).map(x => `${SRC[x]} ${plus(q.parts[x])}`).join(', ') : ` ${q.no}번째 시즌`}</span></span><b class="num ${q.amt < 0 ? 'neg' : ''}">${plus(q.amt)}</b></div>`).join('') || '<p class="dim" style="padding:0 14px">아직 기록이 없어요.</p>'}</div>`;
+  }
+  function book() {
+    dlg.className = ''; dlg.onclose = null; dlg.innerHTML = `<div class="row" style="margin-bottom:12px"><h2>장부</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div>${bookHtml(S.season)}`;
+    $('[data-a=x]', dlg).onclick = () => dlg.close(); dlg.showModal(); dlg.scrollTop = 0;
+  }
   function market() {
     const s = S.season, me = TM[s.me], cash = () => s.money[s.me], POS = { GK: '골키퍼', DF: '수비수', MF: '미드필더', FW: '공격수' }, last = s.hist[s.hist.length - 1];
     const row = (p, extra) => `<button class="pl mk" data-p="${p.id}">${av(p)}<span><b>${esc(p.short)}</b><span class="dim" style="font-size:12.5px">${extra}</span></span><span class="dim ro2">${p.roles.join('/')}</span><span class="ov num">${p.ovr}</span><span class="num pr">${won(p.value)}</span></button>`;
     const head = '<div class="pl mk hd"><span></span><span>선수</span><span class="ro2">포지션</span><span class="ov">능력</span><span class="pr">몸값</span></div>';
     app.innerHTML = `<div class="next" style="--tc:${me.c1};--tx:${on(me.c1)}"><div><small>${s.no}번째 시즌을 ${last.rank}위로 마쳤어요</small><h1>이적 시장</h1><span id="cash"></span></div><span class="sp"></span><button class="btn" data-a="next">${s.no + 1}번째 시즌 시작</button></div>${notes(s)}
-      <div class="row" style="margin:18px 0 12px">${[['buy', '영입하기'], ['sell', '판매하기'], ['book', '장부와 소식']].map(([k, n]) => `<button class="btn" data-k="${k}">${n}</button>`).join('')}<span class="sp"></span><button class="btn gold" data-a="hall">명예의 전당</button></div><p class="msg ok" id="say" role="status"></p><div id="mb"></div>`;
+      <div class="row" style="margin:18px 0 12px">${[['buy', '영입하기'], ['sell', '판매하기'], ['book', '장부와 소식']].map(([k, n]) => `<button class="btn" data-k="${k}">${n}</button>`).join('')}<span class="sp"></span><button class="btn" data-a="tn">훈련</button><button class="btn gold" data-a="hall">명예의 전당</button></div><p class="msg ok" id="say" role="status"></p><div id="mb"></div>`;
     const say = t => { $('#say').textContent = t || ''; };
     function draw() {
-      $('#cash').textContent = `가진 돈 ${won(cash())}, 선수 ${Market.own(s.me).length}명 (${Market.MIN}~${Market.MAX}명)${Object.keys(s.legends).length ? `, 레전드 ${Object.keys(s.legends).length}명` : ''}`;
+      $('#cash').textContent = `가진 돈 ${cash0(cash())}, 선수 ${Market.own(s.me).length}명 (최대 ${Market.CAP}명), 경기마다 주급 ${won(Market.wages(s.me))}${Object.keys(s.legends).length ? `, 레전드 ${Object.keys(s.legends).length}명` : ''}`;
       $$('[data-k]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === mk.tab));
+      const note = Market.full(s) ? `<p class="note">선수단이 꽉 찼어요 (${Market.own(s.me).length}/${Market.CAP}명). ${Market.own(s.me).length > Market.CAP ? `${Market.own(s.me).length - Market.CAP + 1}명을 팔아야` : '한 명을 팔아야'} 새 선수를 한 명 데려올 수 있어요.</p>` : '';
       if (mk.tab === 'buy') {
         const l = PLAYERS.filter(p => p.team !== s.me && (!mk.pos || Market.group(p) === mk.pos) && (!mk.team || p.team === mk.team) && (!mk.can || p.value <= cash())).sort((a, b) => mk.sort === 'cheap' ? a.value - b.value || b.ovr - a.ovr : b.ovr - a.ovr || a.value - b.value);
         const opt = (v, n, c) => `<option value="${v}" ${v === c ? 'selected' : ''}>${n}</option>`;
-        $('#mb').innerHTML = `<div class="row flt"><select data-s="pos" aria-label="포지션">${opt('', '모든 포지션', mk.pos)}${Object.keys(POS).map(k => opt(k, POS[k], mk.pos)).join('')}</select><select data-s="team" aria-label="팀">${opt('', '모든 팀', mk.team)}${TEAMS.filter(t => t.id !== s.me).map(t => opt(t.id, t.name, mk.team)).join('')}</select><select data-s="sort" aria-label="정렬">${opt('ovr', '능력 높은 순', mk.sort)}${opt('cheap', '몸값 낮은 순', mk.sort)}</select><label><input type="checkbox" ${mk.can ? 'checked' : ''}> 내 돈으로 살 만한 선수만</label></div>
+        $('#mb').innerHTML = `${note}<div class="row flt"><select data-s="pos" aria-label="포지션">${opt('', '모든 포지션', mk.pos)}${Object.keys(POS).map(k => opt(k, POS[k], mk.pos)).join('')}</select><select data-s="team" aria-label="팀">${opt('', '모든 팀', mk.team)}${TEAMS.filter(t => t.id !== s.me).map(t => opt(t.id, t.name, mk.team)).join('')}</select><select data-s="sort" aria-label="정렬">${opt('ovr', '능력 높은 순', mk.sort)}${opt('cheap', '몸값 낮은 순', mk.sort)}</select><label><input type="checkbox" ${mk.can ? 'checked' : ''}> 내 돈으로 살 만한 선수만</label></div>
           <div class="list">${head}${l.slice(0, mk.n).map(p => row(p, `${TM[p.team].name}, ${p.ageEst ? '약 ' : ''}${p.age}세`)).join('') || '<p class="dim" style="padding:0 14px">조건에 맞는 선수가 없어요. 조건을 바꿔 보세요.</p>'}</div>${l.length > mk.n ? `<button class="btn" id="more" style="margin-top:12px">더 보기 (${l.length - mk.n}명 남음)</button>` : ''}`;
         $$('[data-s]').forEach(q => q.onchange = () => { mk[q.dataset.s] = q.value; mk.n = 40; draw(); }); $('.flt input').onchange = e => { mk.can = e.target.checked; mk.n = 40; draw(); };
         if ($('#more')) $('#more').onclick = () => { mk.n += 40; draw(); };
         $$('#mb [data-p]').forEach(b => b.onclick = () => buy(BY[b.dataset.p]));
       } else if (mk.tab === 'sell') {
         const l = Market.own(s.me).sort((a, b) => b.ovr - a.ovr), xi = S.tac.xi;
-        $('#mb').innerHTML = `<div class="list">${head}${l.map(p => row(p, `${xi.includes(p.id) ? '선발' : '후보'}, ${p.ageEst ? '약 ' : ''}${p.age}세`)).join('')}</div>`; $$('#mb [data-p]').forEach(b => b.onclick = () => sell(BY[b.dataset.p]));
+        $('#mb').innerHTML = `${note}<div class="list">${head}${l.map(p => row(p, `${xi.includes(p.id) ? '선발' : '후보'}, 주급 ${won(Market.wage(p))}`)).join('')}</div>`; $$('#mb [data-p]').forEach(b => b.onclick = () => sell(BY[b.dataset.p]));
       } else {
-        $('#mb').innerHTML = `<div class="res" style="margin:0"><div class="list"><h3>우리 팀 장부</h3>${s.ledger.slice(0, 40).map(q => `<div class="bk"><span>${esc(q.text)}<span class="dim"> ${q.no}번째 시즌</span></span><b class="num ${q.amt < 0 ? 'neg' : ''}">${q.amt < 0 ? '-' : '+'}${won(Math.abs(q.amt))}</b></div>`).join('')}</div>
+        $('#mb').innerHTML = `${bookHtml(s)}<div style="margin-top:14px">
           <div class="list"><h3>다른 팀 이적 소식</h3>${s.market.news.length ? s.market.news.map(q => `<div class="bk">${av(BY[q.id])}<span><b>${esc(BY[q.id].short)}</b><br><span class="dim">${TM[q.from].name}에서 ${josa2(TM[q.to].name)}</span></span><b class="num">${won(q.amt)}</b></div>`).join('') : '<p class="dim" style="padding:0 14px">이번에는 다른 팀끼리의 이적이 없어요.</p>'}</div></div>`;
       }
     }
@@ -646,7 +740,8 @@
       const step = Math.max(Market.UNIT, Market.unit(p.value * .05)); let amt = Math.max(Market.UNIT, Math.min(s.market.best[p.id] ? s.market.best[p.id] + step : p.value, Market.unit(cash() - Market.UNIT / 2))), msg = '';
       const show = () => {
         const why = Market.blocked(s, p), poor = cash() < Market.UNIT;
-        dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `${top('영입 제안')}${info(p)}<p>몸값은 <b>${won(p.value)}</b>, 가진 돈은 <b>${won(cash())}</b>예요. ${cmp}</p>${why || poor ? '' : `<div class="ofr"><button class="btn" data-d="-1" aria-label="금액 내리기">−</button><output>${won(amt)}</output><button class="btn" data-d="1" aria-label="금액 올리기" ${amt + step > cash() ? 'disabled' : ''}>+</button></div><p class="dim">주전이나 인기 선수는 몸값보다 더 줘야 해요. 제안은 ${Market.TRIES - (s.market.tries[p.id] || 0)}번 할 수 있어요.</p>`}<p class="msg" role="status">${msg || why || (poor ? '가진 돈이 없어요.' : '')}</p>${why || poor ? '' : '<div class="row"><span class="sp"></span><button class="btn main" data-a="ok">제안하기</button></div>'}`;
+        dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `${top('영입 제안')}${info(p)}<p>몸값은 <b>${won(p.value)}</b>, 가진 돈은 <b>${cash0(cash())}</b>예요. 데려오면 주급을 경기마다 <b>${won(Market.wage(p))}</b>씩 줘요. ${cmp}</p>${why || poor ? '' : `<div class="ofr"><button class="btn" data-d="-1" aria-label="금액 내리기">−</button><output>${won(amt)}</output><button class="btn" data-d="1" aria-label="금액 올리기" ${amt + step > cash() ? 'disabled' : ''}>+</button></div><p class="dim">주전이나 인기 선수는 몸값보다 더 줘야 해요. 제안은 ${Market.TRIES - (s.market.tries[p.id] || 0)}번 할 수 있어요.</p>`}<p class="msg" role="status">${msg || why || (poor ? '가진 돈이 없어요.' : '')}</p>${why || poor ? (why.startsWith('선수단은') ? '<div class="row"><span class="sp"></span><button class="btn main" data-a="sl">팔 선수 고르기</button></div>' : '') : '<div class="row"><span class="sp"></span><button class="btn main" data-a="ok">제안하기</button></div>'}`;
+        if ($('[data-a=sl]', dlg)) $('[data-a=sl]', dlg).onclick = () => { dlg.close(); mk.tab = 'sell'; draw(); say('팔 선수를 고르세요.'); };
         $('[data-a=x]', dlg).onclick = () => dlg.close(); $$('[data-d]', dlg).forEach(b => b.onclick = () => { amt = Math.max(step, amt + step * b.dataset.d); msg = ''; show(); $(`[data-d="${b.dataset.d}"]`, dlg).focus(); });
         if ($('[data-a=ok]', dlg)) $('[data-a=ok]', dlg).onclick = () => { const r = Market.offer(s, p, amt); if (r.ok) return done(`${josa(p.short, '을', '를')} ${won(amt)}에 영입했어요! 등번호는 ${p.no}번이에요.`); msg = r.msg; saveSeason(); show(); };
       };
@@ -654,11 +749,11 @@
     }
     function sell(p) {
       const why = Market.sellBlocked(s, p), l = why ? [] : Market.bids(s, p);
-      dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `${top('선수 판매')}${info(p)}<p>몸값은 <b>${won(p.value)}</b>예요.</p>${why ? `<p class="msg">${why}</p>` : l.length ? `<div class="list"><h3>사겠다는 팀</h3>${l.map(b => `<div class="bk"><span>${TM[b.team].name}</span><b class="num">${won(b.amt)}</b><button class="btn" data-t="${b.team}">팔기</button></div>`).join('')}</div>` : '<p class="msg">지금은 사겠다는 팀이 없어요.</p>'}`;
+      dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `${top('선수 판매')}${info(p)}<p>몸값은 <b>${won(p.value)}</b>예요. 팔면 경기마다 주급 <b>${won(Market.wage(p))}</b>를 아껴요.</p>${why ? `<p class="msg">${why}</p>` : l.length ? `<div class="list"><h3>사겠다는 팀</h3>${l.map(b => `<div class="bk"><span>${TM[b.team].name}</span><b class="num">${won(b.amt)}</b><button class="btn" data-t="${b.team}">팔기</button></div>`).join('')}</div>` : '<p class="msg">지금은 사겠다는 팀이 없어요.</p>'}`;
       $('[data-a=x]', dlg).onclick = () => dlg.close(); $$('[data-t]', dlg).forEach(b => b.onclick = () => { const q = l.find(z => z.team === b.dataset.t); if (Market.sell(s, p, q.team)) done(`${josa(p.short, '을', '를')} ${TM[q.team].name}에 ${won(q.amt)}에 팔았어요.`); }); dlg.showModal();
     }
     $$('[data-k]').forEach(b => b.onclick = () => { mk.tab = b.dataset.k; say(''); draw(); });
-    $('[data-a=hall]').onclick = hall;
+    $('[data-a=hall]').onclick = hall; $('[data-a=tn]').onclick = training;
     $('[data-a=next]').onclick = () => ask('이적 시장을 닫을까요?', `${s.no + 1}번째 시즌이 시작되고, 다음 이적 시장은 시즌이 끝난 뒤에 열려요. 남은 돈 ${won(cash())}는 그대로 있어요.`, '새 시즌 시작', () => { S.season = Market.next(s, Math.floor(Math.random() * 4294967296)); saveSeason(); hub(); });
     draw();
   }
@@ -677,11 +772,11 @@
 
   $('#homeBtn').onclick = $('#brand').onclick = () => {
     if (S.live && !S.live.out.end) return ask('대전에서 나갈까요?', '나가면 이 방에 다시 들어올 수 없어요.', '나가기', start);
-    if ($('canvas', app) && !window.__match.finished) return ask('경기를 그만두고 홈으로 갈까요?', `이 경기는 기록되지 않고, 오늘 경기 횟수는 돌아오지 않아요.${S.mode !== 'league' && S.season && S.season.bet ? ' 상금으로 낸 돈도 돌려받지 못해요.' : ''}`, '홈으로', start);
+    if ($('canvas:not(.sc)', app) && !window.__match.finished) return ask('경기를 그만두고 홈으로 갈까요?', `이 경기는 기록되지 않고, 오늘 경기 횟수는 돌아오지 않아요.${S.mode !== 'league' && S.season && S.season.bet ? ' 상금으로 낸 돈도 돌려받지 못해요.' : ''}`, '홈으로', start);
     start();
   };
-  addEventListener('beforeunload', e => { if (!S.live && $('canvas', app) && !window.__match.finished) e.preventDefault(); }); // 실수로 새로고침해 횟수를 잃지 않게 묻는다
-  $('#creditBtn').onclick = () => {
+  addEventListener('beforeunload', e => { if (!S.live && $('canvas:not(.sc)', app) && !window.__match.finished) e.preventDefault(); }); // 실수로 새로고침해 횟수를 잃지 않게 묻는다
+  function credits() {
     if (!PHOTO) {
       dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>게임 안내</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><p>공부하면서 즐기려고 만든 무료 팬 게임이에요. 구단, 선수, 리그와 아무 관계가 없고 돈을 받지 않아요.</p><p>능력치와 몸값은 게임을 위해 정한 값이고 공식 기록이 아니에요.</p><p>게임 기록은 이 기기의 브라우저에 저장돼요. 실시간 대전을 할 때만 선수단과 전술, 경기 중 명령, 골라 쓰는 별명이 서버에 올라가요. 이름이나 이메일은 받지 않아요.</p>`;
       $('[data-a=x]', dlg).onclick = () => dlg.close(); dlg.showModal(); return;
@@ -689,6 +784,6 @@
     const link = (u, t) => /^https?:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
     dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>사진 출처</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><p class="dim">위키미디어 공용의 사진을 정사각형으로 잘라 썼습니다. 능력치와 몸값은 게임용 추정치입니다.</p><table>${PHOTO_CREDITS.concat(LEGEND_CREDITS).map(c => `<tr><td>${link(c[5], c[1])}</td><td>${esc(c[2])}</td><td>${link(c[4], c[3])}</td></tr>`).join('')}</table>`;
     $('[data-a=x]', dlg).onclick = () => dlg.close(); dlg.showModal();
-  };
+  }
   start(); { const R = Live.resume(); if (R) enterRoom(R); } // 대전 중에 새로고침했으면 이어서 한다
 })();

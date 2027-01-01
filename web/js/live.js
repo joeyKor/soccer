@@ -4,7 +4,7 @@
    방: soccer/rooms/코드/{h 방장, g 손님}. 각자 자기 칸에만 쓴다. */
 (function () {
   'use strict';
-  const D = 100, BEAT = 400, LOBBY = 3000, LOST = 25000, RATE = FM.TICKS / 90, KEY = 'fm.room', PROTO = 2;
+  const D = 150, BEAT = 400, LOBBY = 3000, LOST = 25000, RATE = FM.TICKS / 60, KEY = 'fm.room', PROTO = 3; // 한 경기 60초. 속도나 D를 바꾸면 PROTO를 올려 옛 판과 섞이지 않게 한다
   const hash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; return h; };
   /** 게임 판이 같은지 보는 값: 능력치 전체와, 정해진 경기 하나를 돌린 결과 */
   let ver = '';
@@ -83,7 +83,7 @@
     /** 지난 시간만큼 경기를 진행한다. 상대보다 많이 뒤처졌으면(새로고침 등) 빨리 따라간다 */
     R.drive = function (now) {
       const M = R.M, dt = Math.min(now - (last || now), 1500); last = now; if (M.finished) return;
-      const late = R.solo || !R.opp ? 0 : Math.max(Math.min(R.opp.upto, out.upto) - D - M.tick, 0); R.acc = Math.min(R.acc + dt / 1000 * RATE * (late > 300 ? 25 : late > 60 ? 1.6 : 1), 400);
+      const late = R.solo || !R.opp ? 0 : Math.max(Math.min(R.opp.upto, out.upto) - D - M.tick, 0); R.acc = Math.min(R.acc + dt / 1000 * RATE * (late > 450 ? 25 : late > 90 ? 1.6 : 1), 400);
       while (R.acc >= 1 && !M.finished) { if (!free()) { R.acc = 1; break; } inject(); R.step(); R.acc--; }
       if (!R.solo && R.opp && !M.finished) { if (R.opp.solo || R.opp.bye || !free() && now - R.seen > LOST) R.alone(); }
       if (M.finished && !out.end) { out.end = { sum: M.checksum(), score: M.score.slice() }; if (!R.solo) { out.upto = FM.TICKS; R.send(); } keep(); }

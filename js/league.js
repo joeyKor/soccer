@@ -36,7 +36,7 @@
   }
   /** 저장된 값이 지금 데이터로 이어서 할 수 있는 상태인지 */
   function valid(s) {
-    return !!s && s.v === VERSION && !!team(s.me) && Array.isArray(s.fixtures) && s.fixtures.length === ROUNDS && s.fixtures.every(r => r.length === GAMES && r.every(m => team(m[0]) && team(m[1])))
+    return !!s && s.v === VERSION && (s.debt === undefined || Number.isFinite(s.debt) && s.debt >= 0) && (s.fee === undefined || !!s.fee && Number.isInteger(s.fee.w) && Number.isInteger(s.fee.d)) && !!team(s.me) && Array.isArray(s.fixtures) && s.fixtures.length === ROUNDS && s.fixtures.every(r => r.length === GAMES && r.every(m => team(m[0]) && team(m[1])))
       && Array.isArray(s.results) && s.round === s.results.length && s.round <= ROUNDS && !!s.cur && !!s.goals && !!s.assists && !!s.cond
       && !!s.money && TEAMS.every(t => s.money[t.id] >= 0) && !!s.moved && Object.keys(s.moved).every(id => PLAYERS.some(p => p.id === id) && team(s.moved[id])) && !!s.nos && Array.isArray(s.ledger) && Array.isArray(s.hist) && !!s.legends && Object.keys(s.legends).every(id => LEGENDS.some(p => p.id === id)) && Array.isArray(s.legLog) && (!s.market || done(s));
   }
@@ -62,7 +62,11 @@
     return { sc: M.score.slice(), g: g.map(e => e.id), a: g.map(e => e.assist).filter(Boolean), e: [0, 1].map(i => { const o = M.energyLeft(i); Object.keys(o).forEach(id => o[id] = Math.round(o[id])); return o; }) };
   }
   /** 내 경기 결과를 이번 라운드에 기록 */
-  function record(s, M) { if (!done(s)) s.cur[myIndex(s)] = summary(M); }
+  /** 내 경기를 기록하고 그 경기의 돈을 정산한다. 정산 내용을 돌려주고, 이미 기록한 경기면 null */
+  function record(s, M) {
+    if (done(s)) return null; const i = myIndex(s), again = !!s.cur[i], [h, a] = s.fixtures[s.round][i], sc = (s.cur[i] = summary(M)).sc; if (again) return null;
+    const atHome = h === s.me; return Market.payday(s, (sc[0] - sc[1]) * (atHome ? 1 : -1), atHome, `${s.round + 1}라운드 ${team(atHome ? a : h).name}전`);
+  }
   const hasMine = s => !done(s) && !!s.cur[myIndex(s)];
   /** 다른 팀 경기를 하나 계산한다. 라운드가 끝나면 true */
   function simNext(s) {
