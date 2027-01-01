@@ -9,7 +9,7 @@
   const ROLE = { GK: '골키퍼', CB: '중앙 수비', LB: '왼쪽 수비', RB: '오른쪽 수비', DM: '수비형 미드필더', CM: '미드필더', AM: '공격형 미드필더', LW: '왼쪽 공격', RW: '오른쪽 공격', ST: '공격수' };
   const ATTR = { pac: '속도', sho: '슛', pas: '패스', def: '수비', sta: '체력', gk: '골키핑' };
   const OPT = { mentality: ['성향', ['수비적', '균형', '공격적']], press: ['압박', ['약하게', '보통', '강하게']], passing: ['패스', ['짧게', '균형', '길게']] };
-  const S = { me: null, op: null, tac: null, speed: 1, names: false, mode: 'friendly', side: 0, season: null, pal: null }; let loop = 0;
+  const S = { me: null, op: null, tac: null, speed: 1, names: false, mode: 'friendly', side: 0, season: null, pal: null, live: null }; let loop = 0;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const on = FMView.textOn;
   const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b); };
@@ -178,15 +178,15 @@
   /* ---------- 경기 ---------- */
   function play() {
     const op = TM[S.op], H = home(), A = away(), K = FMView.kits(H, A), mine = S.side, league = S.mode === 'league';
-    const my = Object.assign({ players: SQ[S.me], ai: false, energy: conds() }, S.tac), ai = S.pal ? Object.assign({ players: SQ.pal, ai: true }, S.pal.tac) : Object.assign(League.aiSide(op.id, S.me, 0, conds()), rival());
+    const lv = S.live, my = Object.assign({ players: SQ[S.me], ai: false, energy: conds() }, S.tac), ai = lv ? null : S.pal ? Object.assign({ players: SQ.pal, ai: true }, S.pal.tac) : Object.assign(League.aiSide(op.id, S.me, 0, conds()), rival());
     if (op.id === 'leg') { const l = allStars(); Object.assign(ai, { players: l }, FM.autoPick(l, op.formation)); }
-    const M = FM.Match({ seed: league ? League.matchSeed(S.season, S.season.round, League.myIndex(S.season)) : Math.floor(Math.random() * 4294967296), sides: mine ? [ai, my] : [my, ai] });
-    window.__match = M; // 점검용
+    const M = FM.Match(lv ? lv.setup : { seed: league ? League.matchSeed(S.season, S.season.round, League.myIndex(S.season)) : Math.floor(Math.random() * 4294967296), sides: mine ? [ai, my] : [my, ai] });
+    const send = c => lv ? lv.cmd(c) : M.command(c); window.__match = M; // 점검용
     let prev = null, acc = 0, last = 0, paused = false, seen = 0, hide = 0;
     app.innerHTML = `<div class="score" style="--hc:${K[0].c};--hx:${on(K[0].c)};--ac:${K[1].c};--ax:${on(K[1].c)}"><div class="h">${H.name}</div><div class="m"><strong id="sc">0 : 0</strong><small id="ck">전반 1분</small></div><div class="a">${A.name}</div></div>
       <div class="match"><div><div class="field"><canvas aria-label="2D 경기 화면" role="img"></canvas><div id="bn"></div></div>
-      <div class="row ctl"><button class="btn main" id="pz">일시정지</button><button class="btn" id="tc">교체·전술</button><span class="sp"></span><button class="btn" id="nm" aria-pressed="${S.names}">이름 표시</button>${[1, 2, 4].map(v => `<button class="btn" data-v="${v}" aria-pressed="${v === S.speed}">${v}배속</button>`).join('')}<button class="btn" id="sk">결과 바로 보기</button></div></div>
-      <div class="side"><div id="tip" role="status"></div><div id="sp"></div><div class="stats" id="st"></div><div class="feed" id="fd" aria-label="경기 중계"></div></div></div>`;
+      <div class="row ctl">${lv ? '' : '<button class="btn main" id="pz">일시정지</button>'}<button class="btn ${lv ? 'main' : ''}" id="tc">교체·전술</button><span class="sp"></span><button class="btn" id="nm" aria-pressed="${S.names}">이름 표시</button>${lv ? '<button class="btn" id="lx">나가기</button>' : `${[1, 2, 4].map(v => `<button class="btn" data-v="${v}" aria-pressed="${v === S.speed}">${v}배속</button>`).join('')}<button class="btn" id="sk">결과 바로 보기</button>`}</div></div>
+      <div class="side"><div id="net" role="status"></div><div id="tip" role="status"></div><div id="sp"></div><div class="stats" id="st"></div><div class="feed" id="fd" aria-label="경기 중계"></div></div></div>`;
     const view = new FMView.View($('canvas'), K), nm = id => BY[id].short;
     const snap = () => { const a = []; for (const s of M.sides) for (const q of s.pl) a.push({ x: q.x, y: q.y }); a.ball = { x: M.ball.x, y: M.ball.y, z: M.ball.z }; return a; };
     const say = { skill: e => `필살기! ${nm(e.id)}의 ${e.n}!`, goal: e => `골! ${josa(nm(e.id), '이', '가')} 넣었습니다.${e.assist ? ` 도움 ${nm(e.assist)}.` : e.pen ? ' 페널티킥.' : ''} ${e.score[0]} : ${e.score[1]}`, save: e => `${nm(e.id)}, ${nm(e.by)}의 슛을 막아냅니다.`, yellow: e => `${nm(e.id)}, 경고를 받습니다.`, red: e => `${nm(e.id)}, 퇴장입니다!`, penalty: () => '페널티킥이 선언됩니다!', sub: e => `${TM[BY[e.id].team].name} 교체: ${nm(e.out)} 대신 ${nm(e.id)}`, half: () => '전반전이 끝났습니다.', full: () => '경기가 끝났습니다.', tactic: e => e.side !== mine && e.auto ? `${josa(op.name, '이', '가')} 전술을 ${OPT.mentality[1][e.mentality]}으로 바꿨습니다!` : '', corner: e => `${[H, A][e.side].name}의 코너킥.`, shot: e => e.result === 'off' ? `${nm(e.id)}의 슛이 빗나갑니다.` : e.result === 'post' ? `${nm(e.id)}의 슛이 골대를 맞습니다!` : e.result === 'block' ? `${nm(e.id)}의 슛이 수비에 막힙니다.` : '' };
@@ -204,13 +204,14 @@
       $('#st').innerHTML = statRows(M); skills(); tip();
     }
     // 필살기 버튼: 내 팀 레전드가 있을 때만 보인다
-    const mySp = Object.keys(M.sides[mine].sp); let auto = !!store.get('auto'), spKey = '';
-    if (mySp.length && auto) M.command({ type: 'auto', side: mine, on: true });
+    const mySp = Object.keys(M.sides[mine].sp); const went = {}, wait = id => lv && went[id] > performance.now(); let auto = !!store.get('auto'), spKey = '';
+    if (lv) { lv.begin(M, () => { prev = snap(); M.step(); }); const l = lv.out.log.filter(c => c.type === 'auto').pop(); if (l) auto = l.on; }
+    if (mySp.length && auto && !(lv && lv.out.log.length)) send({ type: 'auto', side: mine, on: true });
     function skills() {
-      if (!mySp.length) return; const q = mySp.map(id => [id, M.ready(mine, id)]), key = JSON.stringify([q, auto]); if (key === spKey) return; spKey = key;
-      $('#sp').innerHTML = `<div class="sph"><b>필살기</b><span class="dim">${FM.USES}번씩, 쓸 때마다 체력 ${FM.COST}</span><span class="sp"></span><button class="btn" data-auto aria-pressed="${auto}">자동으로 쓰기</button></div><div class="sps">${q.map(([id, z]) => { const p = BY[id], st = !z.on ? '경기장에 없어요' : z.tired && !z.arm && !z.busy && z.left ? '지쳐서 못 써요' : z.busy ? '발동 중!' : z.arm ? '기회를 노리는 중' : z.left ? `${z.left}번 남음` : '모두 썼어요'; return `<button class="spb ${z.on && (z.busy || z.arm) ? 'hot' : ''}" data-sk="${id}" title="${esc(p.sp.t)}" ${!z.on || z.busy || z.arm || !z.left || z.tired ? 'disabled' : ''}>${av(p)}<span><b>${p.sp.n}</b><small>${esc(p.short)}, ${st}</small></span></button>`; }).join('')}</div>`;
-      $$('[data-sk]').forEach(b => b.onclick = () => { M.command({ type: 'skill', side: mine, id: b.dataset.sk }); b.disabled = true; if (paused) pause(false); });
-      $('[data-auto]').onclick = () => { auto = !auto; store.set('auto', auto); M.command({ type: 'auto', side: mine, on: auto }); skills(); };
+      if (!mySp.length) return; const q = mySp.map(id => [id, M.ready(mine, id), wait(id)]), key = JSON.stringify([q, auto]); if (key === spKey) return; spKey = key;
+      $('#sp').innerHTML = `<div class="sph"><b>필살기</b><span class="dim">${FM.USES}번씩, 쓸 때마다 체력 ${FM.COST}</span><span class="sp"></span><button class="btn" data-auto aria-pressed="${auto}">자동으로 쓰기</button></div><div class="sps">${q.map(([id, z, w]) => { const p = BY[id], st = !z.on ? '경기장에 없어요' : z.tired && !z.arm && !z.busy && z.left ? '지쳐서 못 써요' : z.busy ? '발동 중!' : z.arm ? '기회를 노리는 중' : w ? '곧 준비해요' : z.left ? `${z.left}번 남음` : '모두 썼어요'; return `<button class="spb ${z.on && (z.busy || z.arm) ? 'hot' : ''}" data-sk="${id}" title="${esc(p.sp.t)}" ${!z.on || z.busy || z.arm || !z.left || z.tired || w ? 'disabled' : ''}>${av(p)}<span><b>${p.sp.n}</b><small>${esc(p.short)}, ${st}</small></span></button>`; }).join('')}</div>`;
+      $$('[data-sk]').forEach(b => b.onclick = () => { send({ type: 'skill', side: mine, id: b.dataset.sk }); b.disabled = true; if (lv) { went[b.dataset.sk] = performance.now() + 2500; skills(); } if (paused) pause(false); });
+      $('[data-auto]').onclick = () => { auto = !auto; store.set('auto', auto); send({ type: 'auto', side: mine, on: auto }); skills(); };
     }
     // 지친 선수 교체 알림: 50분이 지나면 가장 지친 선수와 가장 알맞은 교체 선수를 보여준다
     const skip = {}; let tipKey = '';
@@ -226,7 +227,7 @@
       const q = advice(), key = q ? q[0].p.id + q[1].id + Math.round(q[0].energy / 5) : ''; if (key === tipKey) return; tipKey = key;
       if (!q) { $('#tip').innerHTML = ''; return; } const [a, c] = q;
       $('#tip').innerHTML = `<p><b>${josa(a.p.short, '이', '가')} 지쳤어요!</b> ${esc(c.short)}으로 바꿀까요?</p>`.replace(`${esc(c.short)}으로`, esc(josa2(c.short))) + `<div class="tp">${av(a.p)}<span class="en"><i class="${elv(a.energy)}" style="width:${a.energy}%"></i></span><b>→</b>${av(c)}<span class="en"><i style="width:${condOf(c.id)}%"></i></span></div><div class="row"><button class="btn main" data-y>바꾸기</button><button class="btn" data-n>더 뛰게 하기</button><small class="dim num">${FM.MAX_SUBS - M.sides[mine].subs}명 교체 가능</small></div>`;
-      $('[data-y]').onclick = () => { M.command({ type: 'sub', side: mine, out: a.p.id, in: c.id }); skip[a.p.id] = 1; $('#tip').innerHTML = ''; if (paused) pause(false); };
+      $('[data-y]').onclick = () => { send({ type: 'sub', side: mine, out: a.p.id, in: c.id }); skip[a.p.id] = 1; $('#tip').innerHTML = ''; if (paused) pause(false); };
       $('[data-n]').onclick = () => { skip[a.p.id] = 1; tip(); };
     }
     const RATE = FM.TICKS / 90; // 1배속에서 한 경기 90초
@@ -234,28 +235,35 @@
     function frame(now) {
       if (!document.contains($('canvas'))) return;
       const dt = Math.min(now - (last || now), 100); last = now;
-      if (!paused) { acc += dt / 1000 * RATE * S.speed; while (acc >= 1 && !M.finished) { prev = snap(); M.step(); acc--; } }
+      if (lv) { lv.drive(now); acc = lv.acc; }
+      else if (!paused) { acc += dt / 1000 * RATE * S.speed; while (acc >= 1 && !M.finished) { prev = snap(); M.step(); acc--; } }
       if (hide && now > hide) { $('#bn').innerHTML = ''; hide = 0; }
       view.draw(M, prev, paused ? 1 : Math.min(acc, 1), S.names, mine); feed();
-      if (now - lastHud > 200) { hud(); lastHud = now; }
+      if (now - lastHud > 200) { hud(); if (lv) line(); lastHud = now; }
       if (M.finished) { hud(); setTimeout(() => result(M), 900); return; }
       loop = requestAnimationFrame(frame);
     }
-    const pause = v => { paused = v; $('#pz').textContent = v ? '계속하기' : '일시정지'; };
-    $('#pz').onclick = () => pause(!paused);
+    // 실시간 대전의 연결 상태
+    function line() {
+      const w = lv.wait(), t = lv.solo ? '친구와 연결이 끊겼어요. 남은 시간은 컴퓨터가 친구 팀을 맡아요.' : w > 1.5 ? `친구의 신호를 기다리고 있어요. ${Math.max(0, Math.ceil(lv.LOST - w))}초 뒤에는 컴퓨터가 맡아요.` : '';
+      if ($('#net').textContent !== t) $('#net').textContent = t;
+    }
+    const pause = v => { if (lv) return; paused = v; $('#pz').textContent = v ? '계속하기' : '일시정지'; };
+    if (lv) $('#lx').onclick = () => ask('대전에서 나갈까요?', '나가면 다시 들어올 수 없고, 친구는 컴퓨터와 남은 경기를 해요.', '나가기', () => lv.quit());
+    else $('#pz').onclick = () => pause(!paused);
     $('#nm').onclick = e => { S.names = !S.names; e.target.setAttribute('aria-pressed', S.names); };
     $$('[data-v]').forEach(b => b.onclick = () => { S.speed = +b.dataset.v; $$('[data-v]').forEach(q => q.setAttribute('aria-pressed', q === b)); });
-    $('#sk').onclick = () => { cancelAnimationFrame(loop); M.command({ type: 'auto', side: mine, on: true, subs: true }); M.runToEnd(); // 바로 보기에서는 남은 필살기와 교체를 알아서 쓴다
+    if (!lv) $('#sk').onclick = () => { cancelAnimationFrame(loop); M.command({ type: 'auto', side: mine, on: true, subs: true }); M.runToEnd(); // 바로 보기에서는 남은 필살기와 교체를 알아서 쓴다
       result(M); };
     $('#tc').onclick = () => {
       const was = paused; pause(true); const T = M.sides[mine], xi = new Array(11); T.pl.forEach(a => xi[a.slot] = a.p.id);
       const tac = { formation: T.formation, mentality: T.mentality, press: T.press, passing: T.passing, xi, bench: T.bench.slice() };
       const live = { energy: {}, sent: new Set(T.pl.filter(a => a.sent).map(a => a.p.id)), off: T.off.slice(), left: FM.MAX_SUBS - T.subs, startXi: xi.slice() }; T.pl.forEach(a => live.energy[a.p.id] = a.energy);
-      dlg.className = ''; dlg.innerHTML = `<div class="row"><h2>교체와 전술 (${M.minute()}분, ${M.score.join(' : ')})</h2><span class="sp"></span><button class="btn" data-a="x">취소</button><button class="btn main" data-a="ok">적용하고 계속</button></div><div id="lb"></div>`;
+      dlg.className = ''; dlg.innerHTML = `<div class="row"><h2>교체와 전술 (${M.minute()}분, ${M.score.join(' : ')})</h2><span class="sp"></span><button class="btn" data-a="x">취소</button><button class="btn main" data-a="ok">${lv ? '적용하기' : '적용하고 계속'}</button></div>${lv ? '<p class="dim">실시간 대전에서는 이 창을 보는 동안에도 경기가 계속돼요.</p>' : ''}<div id="lb"></div>`;
       board($('#lb'), tac, live, null, Object.assign({ name: op.name }, ...Object.keys(OPT).map(k => ({ [k]: M.sides[1 - mine][k] })))); dlg.showModal();
       const close = () => { dlg.onclose = null; if (dlg.open) dlg.close(); pause(was); };
       dlg.onclose = close; $('[data-a=x]', dlg).onclick = close;
-      $('[data-a=ok]', dlg).onclick = () => { M.command({ type: 'lineup', side: mine, formation: tac.formation, xi: tac.xi, mentality: tac.mentality, press: tac.press, passing: tac.passing }); close(); pause(false); };
+      $('[data-a=ok]', dlg).onclick = () => { send({ type: 'lineup', side: mine, formation: tac.formation, xi: tac.xi, mentality: tac.mentality, press: tac.press, passing: tac.passing }); close(); pause(false); };
     };
     hud(); loop = requestAnimationFrame(frame); scrollTo(0, 0);
   }
@@ -276,11 +284,17 @@
     const byCoach = M.log.filter(c => c.type === 'sub' && c.side === S.side && c.auto).length;
     const tbl = (t, s) => { const all = Object.keys(M.pstats).filter(id => M.pstats[id].side === s).sort((a, b) => rate(b) - rate(a)), on2 = all.filter(id => came[id]); return `<div class="list"><h3>${t.name} 선발</h3>${rows(all.filter(id => !came[id]))}${on2.length ? `<h3>교체로 들어온 선수</h3>${s === S.side && byCoach ? `<p class="dim cm">결과 바로 보기를 눌러서 코치가 지친 선수 ${byCoach}명을 바꿨어요.</p>` : ''}${rows(on2)}` : ''}</div>`; };
     const rows = l => l.map(id => { const q = M.pstats[id], p = BY[id], n = [q.goals && `골 ${q.goals}`, q.assists && `도움 ${q.assists}`, q.saves && `선방 ${q.saves}`, q.skills && `필살기 ${q.skills}`, q.red ? '퇴장' : q.yellow && '경고'].filter(Boolean).join(', '); return `<button class="pl" data-info="${id}">${av(p)}<span><b>${esc(p.short)}</b>${came[id] ? `<span class="dim" style="font-size:12.5px">${came[id].min}분, ${esc(BY[came[id].out].short)} 대신</span>` : ''}</span><span class="dim" style="font-size:13px">${n}</span><span class="ov num">${rate(id).toFixed(1)}</span></button>`; }).join('');
-    app.innerHTML = `<div class="row"><h1>${d > 0 ? '이겼습니다!' : d < 0 ? '아쉽게 졌습니다' : '비겼습니다'}</h1><span class="sp"></span>${league ? '<button class="btn main" data-a="hub">순위표 보기</button>' : '<button class="btn" data-a="op">다른 상대</button><button class="btn" data-a="tc">전술 바꾸기</button><button class="btn main" data-a="re">다시 경기</button>'}</div>
+    app.innerHTML = `<div class="row"><h1>${d > 0 ? '이겼습니다!' : d < 0 ? '아쉽게 졌습니다' : '비겼습니다'}</h1><span class="sp"></span>${S.live ? '<button class="btn main" data-a="lv">새 대전 하기</button>' : league ? '<button class="btn main" data-a="hub">순위표 보기</button>' : '<button class="btn" data-a="op">다른 상대</button><button class="btn" data-a="tc">전술 바꾸기</button><button class="btn main" data-a="re">다시 경기</button>'}</div>
       <div class="score" style="margin-top:16px;--hc:${K[0].c};--hx:${on(K[0].c)};--ac:${K[1].c};--ax:${on(K[1].c)}"><div class="h">${H.name}</div><div class="m"><strong>${x} : ${y}</strong><small>경기 종료</small></div><div class="a">${A.name}</div></div>
       <div class="row" style="margin:8px 0 16px;justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><span style="flex:1;text-align:right">${goals(0)}</span><span style="width:90px"></span><span style="flex:1">${goals(1)}</span></div>
       ${review(M)}<div class="res"><button class="card" style="margin:0" data-info="${best}">${av(BY[best])}<div><span class="dim">오늘의 선수</span><h2>${esc(BY[best].name)}</h2><span>${TM[BY[best].team].name}, 평점 ${rate(best).toFixed(1)}</span></div></button><div class="stats">${statRows(M)}</div>${tbl(H, 0)}${tbl(A, 1)}</div>`;
     scrollTo(0, 0);
+    if (S.live) {
+      const R = S.live, note = t => $('.score').insertAdjacentHTML('beforebegin', `<p class="note">${t}</p>`); let told = false;
+      $('[data-a=lv]').onclick = () => { R.leave(); S.live = null; lobby(); };
+      R.news = () => { const e = R.opp && R.opp.end; if (told || R.solo || !e) return; told = true; if (e.sum !== R.out.end.sum) note('두 화면의 경기가 서로 달라졌어요. 둘 다 새로고침한 다음 다시 해 주세요.'); R.close(); };
+      if (R.solo) { note('친구와 연결이 끊겨서 남은 시간은 컴퓨터가 친구 팀을 맡았어요.'); R.close(); } else R.news(); return;
+    }
     if (league) { $('[data-a=hub]').onclick = hub; return; }
     $('[data-a=op]').onclick = () => S.pal ? pals() : select('op'); $('[data-a=tc]').onclick = tactics; $('[data-a=re]').onclick = play; scrollTo(0, 0);
   }
@@ -288,27 +302,30 @@
   /* ---------- 첫 화면 ---------- */
   function start() {
     cancelAnimationFrame(loop); theme(null); $('#crumb').textContent = '';
-    const q = League.upgrade(store.get('season')), ok = League.valid(q); S.pal = null; roster(null); S.season = ok ? q : null;
+    const q = League.upgrade(store.get('season')), ok = League.valid(q); S.pal = null; if (S.live) { S.live.leave(); S.live = null; } roster(null); S.season = ok ? q : null;
     const t = ok && TM[q.me], rank = ok && League.table(q).findIndex(r => r.id === q.me) + 1;
     app.innerHTML = `<h1>${ok ? '감독님, 다시 오셨네요' : '감독님, 어떤 경기를 할까요?'}</h1>${q && !ok ? `<p class="dim">리그가 ${TEAMS.length}팀으로 바뀌어 예전 리그는 이어서 할 수 없어요. 새 리그를 시작해 주세요.</p>` : ''}<div class="menu">
       ${ok ? `<button class="team big" data-a="go" style="--tc:${t.c1};--tc2:${t.c2};--tx:${on(t.c1)}"><small>리그 이어하기</small><b>${t.name}</b><span>${q.no}번째 시즌, ${q.market ? '이적 시장 진행 중' : League.done(q) ? `최종 ${rank}위` : q.round ? `${q.round}라운드까지 마침, 현재 ${rank}위` : '개막 전'}</span></button>` : ''}
       <button class="opt" data-a="new"><b>새 리그 시작</b><span>${TEAMS.length}팀이 홈과 원정으로 두 번씩, ${League.ROUNDS}라운드를 치러요. 시작 자금은 ${won(Market.START)}예요.</span></button>
       <button class="opt" data-a="fr"><b>친선 경기</b><span>원하는 두 팀으로 한 판만 해요. 리그에는 영향이 없어요.</span></button>
       <button class="opt" data-a="pal"><b>친구 팀과 경기</b><span>내 팀을 코드로 만들어 친구에게 주고, 친구 코드로 친구가 키운 팀과 경기해요.</span></button>
+      <button class="opt" data-a="lv"><b>실시간 대전</b><span>방 코드로 만나서 친구와 동시에 들어와 직접 감독해요. 한 경기는 1분 30초예요.</span></button>
       <button class="opt" data-a="mv"><b>저장 옮기기</b><span>하던 리그를 파일로 만들어 다른 컴퓨터나 휴대폰에서 이어서 해요.</span></button></div>`;
     if (ok) $('[data-a=go]').onclick = hub;
     const fresh = () => { S.mode = 'league'; select(); };
     $('[data-a=new]').onclick = () => ok ? ask('새 리그를 시작할까요?', `${t.name}의 ${q.no}번째 시즌 기록이 지워지고 되돌릴 수 없어요.`, '지우고 새로 시작', fresh) : fresh();
     $('[data-a=fr]').onclick = () => { S.mode = 'friendly'; select(); };
     $('[data-a=mv]').onclick = () => move(ok ? q : null);
-    $('[data-a=pal]').onclick = () => ok ? pals() : ask('먼저 내 팀이 필요해요', '리그를 시작해 팀을 고르면 그 팀으로 친구와 경기할 수 있어요.', '리그 시작', fresh);
+    const need = fn => () => ok ? fn() : ask('먼저 내 팀이 필요해요', '리그를 시작해 팀을 고르면 그 팀으로 친구와 경기할 수 있어요.', '리그 시작', fresh);
+    $('[data-a=pal]').onclick = need(pals); $('[data-a=lv]').onclick = need(lobby);
   }
 
   /* ---------- 친구 팀과 경기 ---------- */
-  const WHY = { net: '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.', deny: '서버가 허락하지 않았어요. 선생님이나 부모님께 알려 주세요.', none: '그런 코드의 팀이 없어요. 글자를 다시 확인해 주세요.', bad: '이 팀은 불러올 수 없어요. 친구에게 코드를 다시 만들어 달라고 해 주세요.', old: '게임이 새로 바뀌었어요. 새로고침한 다음 다시 해 주세요.' };
+  const WHY = { net: '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.', deny: '서버가 허락하지 않았어요. 선생님이나 부모님께 알려 주세요.', none: '그런 코드의 팀이 없어요. 글자를 다시 확인해 주세요.', noroom: '그런 방이 없어요. 글자를 다시 확인해 주세요.', full: '이미 두 명이 들어간 방이에요.', gone: '이미 끝난 방이에요. 방을 새로 만들어 주세요.', badroom: '이 방에는 들어갈 수 없어요. 방을 새로 만들어 주세요.', bad: '이 팀은 불러올 수 없어요. 친구에게 코드를 다시 만들어 달라고 해 주세요.', old: '게임이 새로 바뀌었어요. 새로고침한 다음 다시 해 주세요.' };
+  const myNick = () => { let n = store.get('nick'); if (!Number.isInteger(n) || n < 0 || n >= Net.NICKS) { n = Net.rnd(Net.NICKS); store.set('nick', n); } return n; };
   function pals() {
     cancelAnimationFrame(loop); const s = S.season; S.mode = 'friendly'; S.me = s.me; S.side = 0; S.pal = {}; S.op = null; roster(s); theme(TM[s.me]); $('#crumb').textContent = '친구 팀과 경기';
-    let nick = store.get('nick'); if (!Number.isInteger(nick) || nick < 0 || nick >= Net.NICKS) { nick = Net.rnd(Net.NICKS); store.set('nick', nick); }
+    let nick = myNick();
     const mine = () => { const q = store.get('mycode'); return q && Net.okCode(String(q.code)) && typeof q.key === 'string' ? q : null; }, old = (store.get('pals') || []).filter(q => q && Net.okCode(String(q.code)) && typeof q.name === 'string');
     app.innerHTML = `<div class="row"><h1>친구 팀과 경기</h1><span class="sp"></span><button class="btn" data-a="home">처음으로</button></div><p class="dim">모두 체력 100으로 시작하고, 리그 기록과 돈은 바뀌지 않아요. 친구 팀은 컴퓨터가 감독해요.</p>
       <div class="pals"><section><h2>내 팀 코드</h2><p>별명 <b id="nk"></b> <button class="btn" data-a="nk">다른 별명</button></p><div id="cd"></div><button class="btn main" data-a="up"></button><p class="dim">선수단과 전술, 별명만 서버에 올라가요. 코드를 아는 사람은 누구나 이 팀과 경기할 수 있어요.</p><p class="note" id="um" role="status" hidden></p></section>
@@ -330,11 +347,64 @@
     };
     $('#pf').onsubmit = e => { e.preventDefault(); meet($('#pi').value); }; $$('.pf1').forEach(b => b.onclick = () => meet(b.dataset.code)); scrollTo(0, 0);
   }
-  /** 불러온 팀을 'pal' 팀으로 세운다. 같은 선수가 두 팀에 있을 수 있어서 친구 쪽 선수는 번호표(id)를 따로 붙인다 */
+  /* ---------- 실시간 대전 (통신은 live.js) ---------- */
+  function lobby() {
+    cancelAnimationFrame(loop); const s = S.season; S.mode = 'friendly'; S.me = s.me; S.side = 0; S.pal = {}; S.op = null; roster(s); theme(TM[s.me]); $('#crumb').textContent = '실시간 대전'; let nick = myNick();
+    app.innerHTML = `<div class="row"><h1>실시간 대전</h1><span class="sp"></span><button class="btn" data-a="home">처음으로</button></div><p class="dim">둘이 동시에 들어와 직접 감독해요. 모두 체력 100으로 시작하고, 리그 기록과 돈은 바뀌지 않아요.</p><p>내 별명 <b id="nk">${Net.nick(nick)}</b> <button class="btn" data-a="nk">다른 별명</button></p>
+      <div class="pals"><section><h2>방 만들기</h2><p class="dim">방 코드가 나오면 친구에게 알려 주세요.</p><label class="ck"><input type="checkbox" id="nl" ${S.noLeg ? 'checked' : ''}> 두 팀 모두 레전드 없이</label><p><button class="btn main" data-a="mk">방 만들기</button></p></section>
+      <section><h2>친구 방에 들어가기</h2><form id="pf"><label for="pi">친구에게 받은 방 코드 6글자</label><input id="pi" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QP"><button class="btn main">들어가기</button></form></section></div><p class="note" id="lm" role="status" hidden></p>`;
+    const say = t => { const m = $('#lm'); if (m) { m.textContent = t; m.hidden = !t; } }, btns = $$('.pals .btn'), team = () => ({ v: Net.V, nick, team: s.me, data: Net.pack(SQ[s.me], load(s.me)) });
+    const go = async (fn, t) => {
+      btns.forEach(b => b.disabled = true); say(t);
+      try { const R = await fn(); if (!btns[0].isConnected) return R.leave(); enterRoom(R); } catch (e) { say(WHY[e.why] || WHY.net); btns.forEach(b => b.disabled = false); }
+    };
+    $('[data-a=home]').onclick = start; $('[data-a=nk]').onclick = () => { nick = Net.rnd(Net.NICKS); store.set('nick', nick); $('#nk').textContent = Net.nick(nick); };
+    $('[data-a=mk]').onclick = () => { S.noLeg = $('#nl').checked; go(() => Live.create(team(), S.noLeg), '방을 만드는 중이에요.'); };
+    $('#pf').onsubmit = e => { e.preventDefault(); const c = Net.clean($('#pi').value); if (!Net.okCode(c)) return say('코드는 6글자예요. I, O, 0, 1은 쓰지 않아요.'); go(() => Live.join(c, team()), '방에 들어가는 중이에요.'); }; scrollTo(0, 0);
+  }
+  /** 방에 들어온 뒤의 흐름: 기다리기 → 전술 → 준비 완료 → 경기. 소식이 올 때마다 다시 불린다 */
+  function enterRoom(R) {
+    S.live = R; S.mode = 'friendly'; S.pal = {}; let stage = '';
+    const quit = t => { if (S.live !== R) return; R.leave(); S.live = null; start(); if (t) ask('대전이 끝났어요', t, '확인', () => {}); };
+    const T = ['rh', 'rg'], raw = id => id.slice(3);
+    /** 두 기기에서 똑같은 번호표로 두 팀을 세운다 */
+    function mount(side, q, noLeg) { build(T[side], q, noLeg); return side; }
+    const tacOf = (side, q) => mend({ formation: q.formation, mentality: q.mentality, press: q.press, passing: q.passing, xi: q.xi.map(id => `${T[side]}_${id}`), bench: q.bench.map(id => `${T[side]}_${id}`) }, T[side]);
+    R.onchange = () => {
+      if (S.live !== R) return; const o = R.opp, out = R.out;
+      if (R.denied) return quit(WHY.deny); if (stage === 'play') return R.news && R.news(); if (o && o.old) return quit(WHY.old); if (o && (o.bye || o.solo !== undefined)) return quit('친구가 방에서 나갔어요.');
+      const next = !o ? 'wait' : out.tac === undefined ? 'prep' : o.tac === undefined ? 'ready' : 'play';
+      if (next === stage) { if (next === 'prep' && o.tac !== undefined) { $('#lm').textContent = '친구는 준비를 마쳤어요. 기다리고 있어요!'; $('#lm').hidden = false; } return; }
+      const was = stage; stage = next; cancelAnimationFrame(loop);
+      if (o && was !== 'prep' && was !== 'ready') {
+        const noLeg = (R.side ? o : out).noLeg === true, me = Net.read(out.team); mount(R.side, me, noLeg); mount(1 - R.side, o.squad, noLeg);
+        S.side = R.side; S.me = T[R.side]; S.op = T[1 - R.side]; S.tac = tacOf(R.side, me); theme(TM[S.me]); $('#crumb').textContent = `${home().name} 대 ${away().name}`;
+      }
+      if (next === 'wait') {
+        app.innerHTML = `<div class="row"><h1>${out.tac === undefined ? '친구를 기다리는 중' : '다시 연결하는 중'}</h1><span class="sp"></span><button class="btn" data-a="lv">나가기</button></div><section class="room"><p>친구가 <b>실시간 대전</b>에서 이 코드를 넣으면 시작해요.</p><div class="code"><b class="num">${R.code}</b><button class="btn" data-a="cp">복사</button></div><p class="dim" id="lm" role="status">이 화면을 열어 두세요.</p></section>`;
+        $('[data-a=cp]').onclick = () => navigator.clipboard.writeText(R.code).then(() => { $('#lm').textContent = '코드를 복사했어요. 친구에게 보내 주세요.'; }, () => { $('#lm').textContent = '복사하지 못했어요. 코드를 직접 적어 주세요.'; });
+      } else if (next === 'prep') {
+        app.innerHTML = `<div class="row"><h1>${josa(TM[S.op].name, '과', '와')}의 대전 준비</h1><span class="sp"></span><button class="btn" data-a="lv">나가기</button><button class="btn" data-a="auto">자동 선발</button><button class="btn main" data-a="go">준비 완료</button></div><p class="dim" style="margin:0 0 10px">친구에게는 내 전술이 보이지 않아요. 둘 다 준비를 마치면 바로 시작해요.</p><p class="note" id="lm" role="status" ${o.tac === undefined ? 'hidden' : ''}>친구는 준비를 마쳤어요. 기다리고 있어요!</p><div id="bd"></div>`;
+        const b = board($('#bd'), S.tac, null, null, null); $('[data-a=auto]').onclick = () => { Object.assign(S.tac, FM.autoPick(SQ[S.me], S.tac.formation)); b.draw(); };
+        $('[data-a=go]').onclick = () => { const d = JSON.parse(out.team.data); out.tac = JSON.stringify(Object.assign(d, { f: S.tac.formation, t: [S.tac.mentality, S.tac.press, S.tac.passing], xi: S.tac.xi.map(raw), b: S.tac.bench.map(raw) })); R.send(); R.onchange(); };
+      } else if (next === 'ready') app.innerHTML = `<div class="row"><h1>준비를 마쳤어요</h1><span class="sp"></span><button class="btn" data-a="lv">나가기</button></div><p>${esc(TM[S.op].name)} 감독이 전술을 짜고 있어요. 준비가 끝나면 바로 시작해요.</p>`;
+      else {
+        const mine = Net.read(Object.assign({}, out.team, { data: out.tac })), q = R.side ? [o.tactic, mine] : [mine, o.tactic];
+        R.setup = { seed: ((R.side ? o.seed : out.seed) ^ (R.side ? out.seed : o.seed)) >>> 0, sides: q.map((z, i) => Object.assign({ players: SQ[T[i]], ai: false }, tacOf(i, z))) }; play();
+      }
+      const x = $('[data-a=lv]'); if (x) x.onclick = () => quit(); scrollTo(0, 0);
+    };
+    R.quit = quit; R.onchange();
+  }
+  /** 받은 팀을 tid라는 팀으로 세운다. 같은 선수가 두 팀에 있을 수 있어서 번호표(id)를 따로 붙인다 */
+  function build(tid, q, noLeg) {
+    TM[tid] = Object.assign({}, q.team, { id: tid, name: `${q.nick}의 ${q.team.name}`, formation: q.formation });
+    SQ[tid] = q.players.filter(z => !(noLeg && z.p.legend)).map(z => { const id = `${tid}_${z.p.id}`; return BY[id] = Object.assign({}, z.p, { id, pic: z.p.id, team: tid, no: z.no }); });
+  }
+  /** 불러온 팀을 'pal' 팀으로 세운다. */
   function enter(q, code, old) {
     const id = k => 'pal_' + k, no = p => !(S.noLeg && p.legend);
-    TM.pal = Object.assign({}, q.team, { id: 'pal', name: `${q.nick}의 ${q.team.name}`, formation: q.formation });
-    SQ.pal = q.players.filter(z => no(z.p)).map(z => BY[id(z.p.id)] = Object.assign({}, z.p, { id: id(z.p.id), pic: z.p.id, team: 'pal', no: z.no }));
+    build('pal', q, S.noLeg);
     SQ[S.me] = SQ[S.me].filter(no); S.op = 'pal';
     const tac = mend({ formation: q.formation, mentality: q.mentality, press: q.press, passing: q.passing, xi: q.xi.map(id), bench: q.bench.map(id) }, 'pal');
     S.pal = { mentality: q.mentality, press: q.press, passing: q.passing, tac }; S.tac = load(S.me);
@@ -564,15 +634,15 @@
     setTimeout(step, 30);
   }
 
-  $('#brand').onclick = start;
+  $('#brand').onclick = () => S.live && !S.live.out.end ? ask('대전에서 나갈까요?', '나가면 이 방에 다시 들어올 수 없어요.', '나가기', start) : start();
   $('#creditBtn').onclick = () => {
     if (!PHOTO) {
-      dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>게임 안내</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><p>공부하면서 즐기려고 만든 무료 팬 게임이에요. 구단, 선수, 리그와 아무 관계가 없고 돈을 받지 않아요.</p><p>능력치와 몸값은 게임을 위해 정한 값이고 공식 기록이 아니에요.</p><p>게임 기록은 이 기기의 브라우저에 저장돼요. 팀 코드를 만들 때만 선수단과 전술, 골라 쓰는 별명이 서버에 올라가요. 이름이나 이메일은 받지 않아요.</p>`;
+      dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>게임 안내</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><p>공부하면서 즐기려고 만든 무료 팬 게임이에요. 구단, 선수, 리그와 아무 관계가 없고 돈을 받지 않아요.</p><p>능력치와 몸값은 게임을 위해 정한 값이고 공식 기록이 아니에요.</p><p>게임 기록은 이 기기의 브라우저에 저장돼요. 팀 코드를 만들거나 실시간 대전을 할 때만 선수단과 전술, 경기 중 명령, 골라 쓰는 별명이 서버에 올라가요. 이름이나 이메일은 받지 않아요.</p>`;
       $('[data-a=x]', dlg).onclick = () => dlg.close(); dlg.showModal(); return;
     }
     const link = (u, t) => /^https?:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
     dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>사진 출처</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><p class="dim">위키미디어 공용의 사진을 정사각형으로 잘라 썼습니다. 능력치와 몸값은 게임용 추정치입니다.</p><table>${PHOTO_CREDITS.concat(LEGEND_CREDITS).map(c => `<tr><td>${link(c[5], c[1])}</td><td>${esc(c[2])}</td><td>${link(c[4], c[3])}</td></tr>`).join('')}</table>`;
     $('[data-a=x]', dlg).onclick = () => dlg.close(); dlg.showModal();
   };
-  start();
+  start(); { const R = Live.resume(); if (R) enterRoom(R); } // 대전 중에 새로고침했으면 이어서 한다
 })();

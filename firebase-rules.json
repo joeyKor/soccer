@@ -5,20 +5,75 @@
     "soccer": {
       "teams": {
         "$code": {
-          ".write": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.exists() && (!data.exists() || data.child('key').val() === newData.child('key').val())",
-          ".validate": "newData.hasChildren(['key', 'pub'])",
-          "key": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{32}$/)" },
+          ".write": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.exists() && (!data.exists() || (newData.child('n').val() !== data.child('n').val() && newData.child('proof').val() === data.child('key').val() + ':' + newData.child('n').val()))",
+          ".validate": "newData.hasChildren(['key', 'n', 'proof', 'pub']) && newData.child('proof').val() === newData.child('key').val() + ':' + newData.child('n').val()",
+          "key": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{32}$/)"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{32}$/)"
+          },
+          "proof": {
+            ".validate": "newData.isString()"
+          },
           "pub": {
             ".read": true,
             ".validate": "newData.hasChildren(['v', 'nick', 'team', 'data', 'at'])",
-            "v": { ".validate": "newData.isNumber()" },
-            "nick": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 576" },
-            "team": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3}$/)" },
-            "data": { ".validate": "newData.isString() && newData.val().length <= 3000" },
-            "at": { ".validate": "newData.val() === now" },
-            "$other": { ".validate": false }
+            "v": {
+              ".validate": "newData.isNumber()"
+            },
+            "nick": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 576"
+            },
+            "team": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3}$/)"
+            },
+            "data": {
+              ".validate": "newData.isString() && newData.val().length <= 3000"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
           },
-          "$other": { ".validate": false }
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "rooms": {
+        "$code": {
+          "$side": {
+            ".write": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.exists() && ($side === 'h' || ($side === 'g' && newData.parent().child('h').exists())) && (!data.exists() || (newData.child('n').val() !== data.child('n').val() && newData.child('proof').val() === data.child('key').val() + ':' + newData.child('n').val()) || data.child('pub/at').val() < now - 86400000)",
+            ".validate": "newData.hasChildren(['key', 'n', 'proof', 'pub']) && newData.child('proof').val() === newData.child('key').val() + ':' + newData.child('n').val()",
+            "key": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{32}$/)"
+            },
+            "n": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{32}$/)"
+            },
+            "proof": {
+              ".validate": "newData.isString()"
+            },
+            "pub": {
+              ".read": true,
+              ".validate": "newData.hasChildren(['s', 'at'])",
+              "s": {
+                ".validate": "newData.isString() && newData.val().length <= 12000"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     }
