@@ -19,7 +19,7 @@
   const power = t => League.power(t.id);
   const store = { get(k) { try { return JSON.parse(localStorage.getItem('fm.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('fm.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const home = () => TM[S.side ? S.op : S.me], away = () => TM[S.side ? S.me : S.op];
-  function theme(t) { const r = document.documentElement.style; r.setProperty('--c1', t ? t.c1 : '#13231b'); r.setProperty('--on1', on(t ? t.c1 : '#13231b')); }
+  function theme(t) { $('#homeBtn').hidden = false; const r = document.documentElement.style; r.setProperty('--c1', t ? t.c1 : '#13231b'); r.setProperty('--on1', on(t ? t.c1 : '#13231b')); }
 
   /* ---------- 체력 ---------- */
   /** 리그에서 다음 경기를 시작할 때의 체력. 친선은 늘 100 */
@@ -300,18 +300,27 @@
   }
 
   /* ---------- 첫 화면 ---------- */
+  const coach = () => { const n = S.name || store.get('name'); return typeof n === 'string' ? n.trim().slice(0, 10) : ''; };
+  /** 감독 이름 정하기. 이 기기에만 저장하고 서버로 보내지 않는다 (온라인에서는 골라 쓰는 별명) */
+  function naming() {
+    const old = coach(); theme(null); $('#homeBtn').hidden = !old; $('#crumb').textContent = '';
+    app.innerHTML = `<section class="room nmg"><h1>${old ? '감독 이름 바꾸기' : '감독님, 이름을 알려 주세요'}</h1><form id="nf"><label for="ni">감독 이름 (10글자까지)</label><input id="ni" maxlength="10" autocomplete="off" spellcheck="false" value="${esc(old)}"><button class="btn main">${old ? '바꾸기' : '감독 시작하기'}</button></form><p class="note" id="nn" role="status" hidden></p><p class="dim">이름은 이 기기에만 저장돼요. 친구와 온라인으로 경기할 때는 이름 대신 별명이 보여요.</p></section>`;
+    $('#nf').onsubmit = e => { e.preventDefault(); const n = $('#ni').value.replace(/\s+/g, ' ').trim(); if (!n) { $('#nn').textContent = '이름을 한 글자 이상 적어 주세요.'; $('#nn').hidden = false; return; } S.name = n; store.set('name', n); start(); };
+    $('#ni').focus(); scrollTo(0, 0);
+  }
   function start() {
-    cancelAnimationFrame(loop); theme(null); $('#crumb').textContent = '';
+    cancelAnimationFrame(loop); theme(null); $('#homeBtn').hidden = true; $('#crumb').textContent = '';
     const q = League.upgrade(store.get('season')), ok = League.valid(q); S.pal = null; if (S.live) { S.live.leave(); S.live = null; } roster(null); S.season = ok ? q : null;
+    if (!coach()) return naming();
     const t = ok && TM[q.me], rank = ok && League.table(q).findIndex(r => r.id === q.me) + 1;
-    app.innerHTML = `<h1>${ok ? '감독님, 다시 오셨네요' : '감독님, 어떤 경기를 할까요?'}</h1>${q && !ok ? `<p class="dim">리그가 ${TEAMS.length}팀으로 바뀌어 예전 리그는 이어서 할 수 없어요. 새 리그를 시작해 주세요.</p>` : ''}<div class="menu">
+    app.innerHTML = `<h1>${esc(coach())} 감독님, ${ok ? '다시 오셨네요' : '어떤 경기를 할까요?'}</h1><button class="lk" data-a="nm">이름 바꾸기</button>${q && !ok ? `<p class="dim">리그가 ${TEAMS.length}팀으로 바뀌어 예전 리그는 이어서 할 수 없어요. 새 리그를 시작해 주세요.</p>` : ''}<div class="menu">
       ${ok ? `<button class="team big" data-a="go" style="--tc:${t.c1};--tc2:${t.c2};--tx:${on(t.c1)}"><small>리그 이어하기</small><b>${t.name}</b><span>${q.no}번째 시즌, ${q.market ? '이적 시장 진행 중' : League.done(q) ? `최종 ${rank}위` : q.round ? `${q.round}라운드까지 마침, 현재 ${rank}위` : '개막 전'}</span></button>` : ''}
       <button class="opt" data-a="new"><b>새 리그 시작</b><span>${TEAMS.length}팀이 홈과 원정으로 두 번씩, ${League.ROUNDS}라운드를 치러요. 시작 자금은 ${won(Market.START)}예요.</span></button>
       <button class="opt" data-a="fr"><b>친선 경기</b><span>원하는 두 팀으로 한 판만 해요. 리그에는 영향이 없어요.</span></button>
       <button class="opt" data-a="pal"><b>친구 팀과 경기</b><span>내 팀을 코드로 만들어 친구에게 주고, 친구 코드로 친구가 키운 팀과 경기해요.</span></button>
       <button class="opt" data-a="lv"><b>실시간 대전</b><span>방 코드로 만나서 친구와 동시에 들어와 직접 감독해요. 한 경기는 1분 30초예요.</span></button>
       <button class="opt" data-a="mv"><b>저장 옮기기</b><span>하던 리그를 파일로 만들어 다른 컴퓨터나 휴대폰에서 이어서 해요.</span></button></div>`;
-    if (ok) $('[data-a=go]').onclick = hub;
+    $('[data-a=nm]').onclick = naming; if (ok) $('[data-a=go]').onclick = hub;
     const fresh = () => { S.mode = 'league'; select(); };
     $('[data-a=new]').onclick = () => ok ? ask('새 리그를 시작할까요?', `${t.name}의 ${q.no}번째 시즌 기록이 지워지고 되돌릴 수 없어요.`, '지우고 새로 시작', fresh) : fresh();
     $('[data-a=fr]').onclick = () => { S.mode = 'friendly'; select(); };
@@ -327,13 +336,13 @@
     cancelAnimationFrame(loop); const s = S.season; S.mode = 'friendly'; S.me = s.me; S.side = 0; S.pal = {}; S.op = null; roster(s); theme(TM[s.me]); $('#crumb').textContent = '친구 팀과 경기';
     let nick = myNick();
     const mine = () => { const q = store.get('mycode'); return q && Net.okCode(String(q.code)) && typeof q.key === 'string' ? q : null; }, old = (store.get('pals') || []).filter(q => q && Net.okCode(String(q.code)) && typeof q.name === 'string');
-    app.innerHTML = `<div class="row"><h1>친구 팀과 경기</h1><span class="sp"></span><button class="btn" data-a="home">처음으로</button></div><p class="dim">모두 체력 100으로 시작하고, 리그 기록과 돈은 바뀌지 않아요. 친구 팀은 컴퓨터가 감독해요.</p>
+    app.innerHTML = `<div class="row"><h1>친구 팀과 경기</h1><span class="sp"></span></div><p class="dim">모두 체력 100으로 시작하고, 리그 기록과 돈은 바뀌지 않아요. 친구 팀은 컴퓨터가 감독해요.</p>
       <div class="pals"><section><h2>내 팀 코드</h2><p>별명 <b id="nk"></b> <button class="btn" data-a="nk">다른 별명</button></p><div id="cd"></div><button class="btn main" data-a="up"></button><p class="dim">선수단과 전술, 별명만 서버에 올라가요. 코드를 아는 사람은 누구나 이 팀과 경기할 수 있어요.</p><p class="note" id="um" role="status" hidden></p></section>
       <section><h2>친구 코드로 경기하기</h2><form id="pf"><label for="pi">친구에게 받은 6글자</label><input id="pi" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QP"><label class="ck"><input type="checkbox" id="nl" ${S.noLeg ? 'checked' : ''}> 두 팀 모두 레전드 없이</label><button class="btn main">친구 팀 불러오기</button></form><p class="note" id="pm" role="status" hidden></p>
       ${old.length ? `<h3>전에 만난 팀</h3><div class="list">${old.map(q => `<button class="pl pf1" data-code="${q.code}"><b>${esc(q.name)}</b><span class="dim num">${q.code}</span></button>`).join('')}</div>` : ''}</section></div>`;
     const tell = (id, t) => { const m = $(id); if (m) { m.textContent = t; m.hidden = !t; } }, up = $('[data-a=up]');
     const show = () => { const q = mine(); $('#nk').textContent = Net.nick(nick); $('#cd').innerHTML = q ? `<div class="code"><b class="num">${q.code}</b><button class="btn" data-a="cp">복사</button></div>` : ''; up.textContent = q ? '지금 팀으로 바꿔 올리기' : '내 팀 코드 만들기'; if (q) $('[data-a=cp]').onclick = () => navigator.clipboard.writeText(q.code).then(() => tell('#um', '코드를 복사했어요. 친구에게 보내 주세요.'), () => tell('#um', '복사하지 못했어요. 코드를 직접 적어 주세요.')); };
-    show(); $('[data-a=home]').onclick = start;
+    show();
     $('[data-a=nk]').onclick = () => { nick = Net.rnd(Net.NICKS); store.set('nick', nick); show(); if (mine()) tell('#um', '새 별명은 팀을 다시 올리면 친구에게 보여요.'); };
     up.onclick = async () => {
       up.disabled = true; tell('#um', '올리는 중이에요.'); const had = mine();
@@ -350,7 +359,7 @@
   /* ---------- 실시간 대전 (통신은 live.js) ---------- */
   function lobby() {
     cancelAnimationFrame(loop); const s = S.season; S.mode = 'friendly'; S.me = s.me; S.side = 0; S.pal = {}; S.op = null; roster(s); theme(TM[s.me]); $('#crumb').textContent = '실시간 대전'; let nick = myNick();
-    app.innerHTML = `<div class="row"><h1>실시간 대전</h1><span class="sp"></span><button class="btn" data-a="home">처음으로</button></div><p class="dim">둘이 동시에 들어와 직접 감독해요. 모두 체력 100으로 시작하고, 리그 기록과 돈은 바뀌지 않아요.</p><p>내 별명 <b id="nk">${Net.nick(nick)}</b> <button class="btn" data-a="nk">다른 별명</button></p>
+    app.innerHTML = `<div class="row"><h1>실시간 대전</h1><span class="sp"></span></div><p class="dim">둘이 동시에 들어와 직접 감독해요. 모두 체력 100으로 시작하고, 리그 기록과 돈은 바뀌지 않아요.</p><p>내 별명 <b id="nk">${Net.nick(nick)}</b> <button class="btn" data-a="nk">다른 별명</button></p>
       <div class="pals"><section><h2>방 만들기</h2><p class="dim">방 코드가 나오면 친구에게 알려 주세요.</p><label class="ck"><input type="checkbox" id="nl" ${S.noLeg ? 'checked' : ''}> 두 팀 모두 레전드 없이</label><p><button class="btn main" data-a="mk">방 만들기</button></p></section>
       <section><h2>친구 방에 들어가기</h2><form id="pf"><label for="pi">친구에게 받은 방 코드 6글자</label><input id="pi" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2QP"><button class="btn main">들어가기</button></form></section></div><p class="note" id="lm" role="status" hidden></p>`;
     const say = t => { const m = $('#lm'); if (m) { m.textContent = t; m.hidden = !t; } }, btns = $$('.pals .btn'), team = () => ({ v: Net.V, nick, team: s.me, data: Net.pack(SQ[s.me], load(s.me)) });
@@ -358,7 +367,7 @@
       btns.forEach(b => b.disabled = true); say(t);
       try { const R = await fn(); if (!btns[0].isConnected) return R.leave(); enterRoom(R); } catch (e) { say(WHY[e.why] || WHY.net); btns.forEach(b => b.disabled = false); }
     };
-    $('[data-a=home]').onclick = start; $('[data-a=nk]').onclick = () => { nick = Net.rnd(Net.NICKS); store.set('nick', nick); $('#nk').textContent = Net.nick(nick); };
+    $('[data-a=nk]').onclick = () => { nick = Net.rnd(Net.NICKS); store.set('nick', nick); $('#nk').textContent = Net.nick(nick); };
     $('[data-a=mk]').onclick = () => { S.noLeg = $('#nl').checked; go(() => Live.create(team(), S.noLeg), '방을 만드는 중이에요.'); };
     $('#pf').onsubmit = e => { e.preventDefault(); const c = Net.clean($('#pi').value); if (!Net.okCode(c)) return say('코드는 6글자예요. I, O, 0, 1은 쓰지 않아요.'); go(() => Live.join(c, team()), '방에 들어가는 중이에요.'); }; scrollTo(0, 0);
   }
@@ -425,7 +434,7 @@
     $('[data-a=sv]', dlg).onclick = () => {
       const tac = {}; TEAMS.forEach(t => ['tac.', 'ltac.'].forEach(k => { const v = store.get(k + t.id); if (v) tac[k + t.id] = v; }));
       const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({ game: 'eleven', season: cur, tac })], { type: 'application/json' }));
-      a.href = url; a.download = `이레븐감독_${TM[cur.me].name.replace(/\s/g, '')}_${cur.no}시즌_${cur.round}라운드.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+      a.href = url; a.download = `MathSoccer_${TM[cur.me].name.replace(/\s/g, '')}_${cur.no}시즌_${cur.round}라운드.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
       say('저장 파일을 만들었어요. 다운로드 폴더를 확인해 주세요.');
     };
     $('[data-a=ld]', dlg).onclick = () => file.click();
@@ -634,7 +643,11 @@
     setTimeout(step, 30);
   }
 
-  $('#brand').onclick = () => S.live && !S.live.out.end ? ask('대전에서 나갈까요?', '나가면 이 방에 다시 들어올 수 없어요.', '나가기', start) : start();
+  $('#homeBtn').onclick = $('#brand').onclick = () => {
+    if (S.live && !S.live.out.end) return ask('대전에서 나갈까요?', '나가면 이 방에 다시 들어올 수 없어요.', '나가기', start);
+    if ($('canvas', app) && !window.__match.finished) return ask('경기를 그만두고 홈으로 갈까요?', '이 경기는 기록되지 않아요. 나중에 처음부터 다시 할 수 있어요.', '홈으로', start);
+    start();
+  };
   $('#creditBtn').onclick = () => {
     if (!PHOTO) {
       dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>게임 안내</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><p>공부하면서 즐기려고 만든 무료 팬 게임이에요. 구단, 선수, 리그와 아무 관계가 없고 돈을 받지 않아요.</p><p>능력치와 몸값은 게임을 위해 정한 값이고 공식 기록이 아니에요.</p><p>게임 기록은 이 기기의 브라우저에 저장돼요. 팀 코드를 만들거나 실시간 대전을 할 때만 선수단과 전술, 경기 중 명령, 골라 쓰는 별명이 서버에 올라가요. 이름이나 이메일은 받지 않아요.</p>`;

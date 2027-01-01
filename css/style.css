@@ -155,3 +155,7 @@ dialog.club{max-width:980px;padding:0;height:94vh}dialog.club[open]{display:flex
 /* 실시간 대전 */
 .room{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 24px;max-width:560px;margin-top:14px}.room .code b{font-size:clamp(38px,12vw,60px)}
 #net:empty{display:none}#net{background:#13231b;color:#fff;border-radius:10px;padding:10px 14px;font-weight:700}
+/* 홈 버튼과 감독 이름 */
+#homeBtn{font:inherit;font-weight:800;color:var(--on1);background:none;border:2px solid currentColor;border-radius:8px;padding:6px 14px;min-height:40px;cursor:pointer;white-space:nowrap;flex:none}#homeBtn[hidden]{display:none}
+.nmg{margin:24px auto 0}.nmg h1{margin:0 0 16px}#nf{display:grid;gap:10px;justify-items:start;margin-bottom:14px}#ni{font:inherit;font-size:24px;font-weight:700;width:100%;max-width:320px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;box-sizing:border-box}
+#homeBtn:not([hidden])+#brand{display:none} /* 게임 이름은 홈 화면에서만 */
