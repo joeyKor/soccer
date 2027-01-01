@@ -14,6 +14,7 @@
   const on = FMView.textOn;
   const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b); };
   const won = v => { const m = Math.round(v / 1e4), e = Math.floor(m / 1e4), r = m % 1e4; return (e ? e + '억 ' : '') + (r ? r.toLocaleString() + '만 ' : '') + '유로'; };
+  const VER = document.documentElement.dataset.ver || '';
   const PHOTO = !document.documentElement.hasAttribute('data-nophoto'); // 인터넷판은 사진 없이 등번호만 (tools/build_web.py)
   const av = p => `<span class="av${p.legend ? ' lg' : ''}" style="--tc:${TM[p.team].c1};--tx:${on(TM[p.team].c1)}">${p.no}${PHOTO ? `<img src="photos/${p.pic || p.id}.jpg" alt="" draggable="false" onerror="this.remove()">` : ''}</span>`;
   const power = t => League.power(t.id);
@@ -390,7 +391,7 @@
     if (!ok) $('[data-a=new]').onclick = again;
     function setup() { // 자주 쓰지 않는 메뉴는 여기에 모은다
       const L = [ok && ['새 리그 시작', '지금 리그를 지우고 처음부터 해요.', again], ['저장 옮기기', '다른 기기에서 이어서 해요.', () => move(ok ? q : null)], [PHOTO ? '사진 출처' : '게임 안내', PHOTO ? '게임에 쓴 사진을 찍은 사람들이에요.' : '이 게임을 소개해요.', credits], ['관리자', '비밀번호가 필요해요.', admin]].filter(Boolean);
-      dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>설정</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><div class="set">${L.map((x, i) => `<button data-i="${i}"><b>${x[0]}</b><span class="dim">${x[1]}</span></button>`).join('')}</div>`;
+      dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>설정</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><div class="set">${L.map((x, i) => `<button data-i="${i}"><b>${x[0]}</b><span class="dim">${x[1]}</span></button>`).join('')}</div><p class="dim ver">${VER ? `게임 판 번호 ${VER}` : '내 컴퓨터에 있는 게임'}</p>`;
       $('[data-a=x]', dlg).onclick = () => dlg.close(); $$('[data-i]', dlg).forEach(b => b.onclick = () => { dlg.close(); L[b.dataset.i][2](); }); dlg.showModal();
     }
     $('[data-a=lv]').onclick = () => ok ? lobby() : ask('먼저 내 팀이 필요해요', '리그를 시작해 팀을 고르면 그 팀으로 친구와 대전할 수 있어요.', '리그 시작', fresh);
@@ -785,5 +786,15 @@
     dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>사진 출처</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><p class="dim">위키미디어 공용의 사진을 정사각형으로 잘라 썼습니다. 능력치와 몸값은 게임용 추정치입니다.</p><table>${PHOTO_CREDITS.concat(LEGEND_CREDITS).map(c => `<tr><td>${link(c[5], c[1])}</td><td>${esc(c[2])}</td><td>${link(c[4], c[3])}</td></tr>`).join('')}</table>`;
     $('[data-a=x]', dlg).onclick = () => dlg.close(); dlg.showModal();
   }
-  start(); { const R = Live.resume(); if (R) enterRoom(R); } // 대전 중에 새로고침했으면 이어서 한다
+  /* 인터넷판은 브라우저가 예전 첫 화면을 잠시 보관한다. 새 판이 나왔으면 홈 화면에 있을 때만 바꿔 연다 (VER은 tools/build_web.py가 넣는다) */
+  async function renew() {
+    if (!VER || !/^http/.test(location.protocol) || document.hidden) return;
+    try {
+      const r = await fetch(location.pathname, { cache: 'no-store', signal: AbortSignal.timeout(8000) }), m = r.ok && /data-ver="([0-9a-f]{6})"/.exec(await r.text());
+      if (!m || m[1] === VER || sessionStorage.getItem('fm.renew') === m[1] || !$('.gh') || $('#nf') || dlg.open || S.live) return;
+      sessionStorage.setItem('fm.renew', m[1]); location.replace(location.pathname + '?v=' + m[1]); // 같은 판으로는 한 번만 바꾼다
+    } catch (e) { /* 인터넷이 안 되면 지금 판으로 한다 */ }
+  }
+  document.addEventListener('visibilitychange', renew);
+  start(); renew(); { const R = Live.resume(); if (R) enterRoom(R); } // 대전 중에 새로고침했으면 이어서 한다
 })();

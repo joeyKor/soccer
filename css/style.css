@@ -259,3 +259,12 @@ body.kb #app>.sy{flex:0 1 auto;min-height:0;margin:0 auto;padding:6px 10px;displ
 body.kb .sy-e>div:only-child{display:grid;grid-template-columns:1fr 1fr}body.kb .sy-e p{line-height:1.35}
 body.low #app{padding:3px 10px}body.low .lt{height:31px}body.low .sl{gap:4px 14px}body.low .en-p{padding:6px 10px 40px}body.low .shoot2{bottom:4px;padding:3px 30px}body.low .en-s{font-size:16px;line-height:1.3}body.low .en-q .spk{padding:2px 10px}body.low .pk-say p{font-size:14px;line-height:1.25}body.low .sy-e p{font-size:16px;line-height:1.25;padding:0}body.low #app>.sy{padding:3px 8px}
 body.kb #app>.row:first-child{position:absolute;left:0;bottom:14px;padding:0 14px} /* 키보드가 내려가 있을 때만 보이는 그만하기 */
+.ver{font-size:13px;margin:12px 6px 0}
+/* 휴대폰: 키보드가 가리지 않게 입력칸을 처음부터 골대 위쪽에 둔다 */
+@media(max-width:760px){
+body:has(.pk-top) #top{display:none}#app:has(.pk-top) #pu{display:none}.pk-top{flex-wrap:nowrap;font-size:14px;margin-top:4px}.pk-top #pn{white-space:nowrap}.pk-top .pk-pips{gap:3px}.pk-top .pk-pips i{width:11px;height:11px}
+.hj-q{min-height:0;margin:2px auto 8px}
+.pk-goal.hw{height:284px}.hw .hw-f{top:10px;bottom:auto}.hw .pk-net{top:80px}.hw .pk-gk{top:148px}.hw .pk-ball{top:242px}.hw .pk-ball.b0,.hw .pk-ball.b1{top:102px}.hw .pk-ball.b2,.hw .pk-ball.b3{top:192px}.hw .pk-ball.s0,.hw .pk-ball.s1{top:120px}.hw .pk-ball.s2,.hw .pk-ball.s3{top:192px}
+.en-q{min-height:0;margin:4px auto 8px;gap:4px}.en-p{padding:14px 12px 142px}.gl2{top:auto;bottom:0;border-top:5px solid #fff;border-bottom:0}.shoot2{bottom:60px}
+.sy-e p{padding:1px 0;font-size:21px}.sy{display:flex;flex-direction:column;margin-top:6px}.sy .how{order:9;margin:12px 0 0}.sy-q{margin-top:10px}
+}

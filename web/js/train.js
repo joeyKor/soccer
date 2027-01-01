@@ -8,7 +8,7 @@
    * 키보드가 올라온 것을 알려 주지 않는 브라우저가 있어서, 키보드가 아니라 입력칸이 선택됐는지로 정한다.
    * 가려진 높이를 알 수 있으면(seen) 그 자리에 맞추고, 모르면 가장 작게(low) 모은다 */
   const vv = root.visualViewport || { get width() { return innerWidth; }, get height() { return innerHeight; }, offsetTop: 0, offsetLeft: 0, addEventListener(t, f) { root.addEventListener(t, f); } }; let tall = vv.height, wide = vv.width;
-  const touch = () => matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && innerWidth <= 900;
+  const touch = () => matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && innerWidth <= 900 || /Android|iPhone|iPad/i.test(navigator.userAgent);
   const grab = e => { e.focus({ preventScroll: true }); fitKeys(); };
   function fitKeys() {
     const e = document.activeElement, on = !!e && ['sa', 'hi', 'ei'].includes(e.id) && !e.disabled && touch(), B = document.body, was = B.className; if (Math.abs(vv.width - wide) > 40) { wide = vv.width; tall = 0; }
@@ -224,7 +224,7 @@
         if (log[n] !== undefined) return; const now = E.mark(rec, x.k, res, d); C.store.set('eng', rec); log[n] = res; const pay = res ? C.reward(E.PRIZE[kd] / (res === 2 ? 1 : 2), '영어 스펠링 상금', 'eng') : 0; sum += pay; if (now >= 3 && stage < 3) ups.push(x);
         $('#pp').children[n].className = res ? 'o' : 'x'; inp.disabled = true; $('.shoot2').disabled = true; gu.hidden = true;
         lt.forEach((e, i) => { e.textContent = low[i]; e.className = `lt ${res || val[i] === key[i] ? 'ok' : 'no'}`; }); $$('.gap').forEach(q => { q.className = 'gap on'; q.textContent = ans; });
-        if (res) { ball.style.left = '50%'; ball.style.top = '24px'; }
+        if (res) { const g = $('.gl2'); ball.style.left = '50%'; ball.style.top = g.offsetTop + 24 + 'px'; } // 휴대폰에서는 골대가 아래쪽에 있다
         say(res ? `골! ${pay ? `${C.won(pay)}를 벌었어요.` : '잘했어요.'}${now >= 3 && stage < 3 ? ' 외운 단어예요!' : ''}` : '막혔어요. 빨간 글자를 잘 보세요. 다음 판에 먼저 나와요.', res ? 'o' : 'x');
         $('#ec').innerHTML = card(x); spk(); speak(x.s); nx.textContent = n < Q.length - 1 ? '다음' : '결과 보기'; nx.hidden = false; nx.focus({ preventScroll: true });
       }

@@ -15,7 +15,8 @@ files = re.findall(r'(?:src|href)="((?:js|css|data)/[^"]+)"', html)
 for f in files:
     b = re.sub(rb'(?ms)^const LEGEND_CREDITS = \[.*?^\];\s*', b'', (R / f).read_bytes()); p = W / f; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(b)
     sub(f'"{f}"', f'"{f}?v={hashlib.sha1(b).hexdigest()[:8]}"')  # 고친 파일을 브라우저가 바로 새로 받게 한다
+ver = hashlib.sha1(html.encode()).hexdigest()[:6]; sub(' data-nophoto>', f' data-nophoto data-ver="{ver}">')  # 게임이 새 판인지 스스로 확인하는 번호
 (W / 'index.html').write_text(html, encoding='utf8', newline='\n')
 (W / '.nojekyll').write_text('')
 extra = [str(p.relative_to(W)) for p in W.rglob('*') if p.is_file() and '.git' not in p.parts and p.name not in ('index.html', '.nojekyll') and p.relative_to(W).as_posix() not in files]
-print('파일', len(files) + 2, '개,', round(sum(p.stat().st_size for p in W.rglob('*') if p.is_file() and '.git' not in p.parts) / 1024), 'KB'); print('목록에 없는 파일:', extra or '없음')
+print('판 번호', ver); print('파일', len(files) + 2, '개,', round(sum(p.stat().st_size for p in W.rglob('*') if p.is_file() and '.git' not in p.parts) / 1024), 'KB'); print('목록에 없는 파일:', extra or '없음')
