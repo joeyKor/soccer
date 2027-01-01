@@ -4,19 +4,21 @@
   'use strict';
   const A = root.Archery, K = root.Hanja, Y = root.SymbolLogic, E = root.English, SUB = { math: '수학', hanja: '한자', eng: '영어' }, NAME = Object.assign({ ar: '수식양궁', sy: '심볼 로직' }, SUB), LV = A.LEVELS, $ = (q, r) => (r || document).querySelector(q), $$ = (q, r) => [...(r || document).querySelectorAll(q)];
   let C = null, redo = null;
-  /* 휴대폰 키보드가 올라오면 body에 kb를 붙이고, 가려지지 않은 자리(visualViewport)에 문제와 입력칸만 모은다 (style.css의 body.kb) */
-  const vv = root.visualViewport; let tall = 0, wide = 0;
+  /* 휴대폰에서 글자를 쓰는 동안에는 body에 kb를 붙여 문제와 입력칸을 화면 맨 위에 모은다 (style.css의 body.kb).
+   * 키보드가 올라온 것을 알려 주지 않는 브라우저가 있어서, 키보드가 아니라 입력칸이 선택됐는지로 정한다.
+   * 가려진 높이를 알 수 있으면(seen) 그 자리에 맞추고, 모르면 가장 작게(low) 모은다 */
+  const vv = root.visualViewport || { get width() { return innerWidth; }, get height() { return innerHeight; }, offsetTop: 0, offsetLeft: 0, addEventListener(t, f) { root.addEventListener(t, f); } }; let tall = vv.height, wide = vv.width;
+  const touch = () => matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && innerWidth <= 900;
+  const grab = e => { e.focus({ preventScroll: true }); fitKeys(); };
   function fitKeys() {
-    const e = document.activeElement, mine = e && ['sa', 'hi', 'ei'].includes(e.id) && !e.disabled, B = document.body; if (Math.abs(vv.width - wide) > 40) { wide = vv.width; tall = 0; }
-    tall = Math.max(tall, vv.height); const on = !!mine && vv.scale < 1.1 && matchMedia('(pointer:coarse)').matches && tall - vv.height > 120, was = B.classList.contains('kb');
-    if (on) { B.style.setProperty('--vt', vv.offsetTop + 'px'); B.style.setProperty('--vh', vv.height + 'px'); }
-    B.classList.toggle('low', on && vv.height < 340); // 작은 휴대폰
-    if (on !== was) { B.classList.toggle('kb', on); if (!on) scrollTo(0, 0); if (redo) redo(); }
+    const e = document.activeElement, on = !!e && ['sa', 'hi', 'ei'].includes(e.id) && !e.disabled && touch(), B = document.body, was = B.className; if (Math.abs(vv.width - wide) > 40) { wide = vv.width; tall = 0; }
+    tall = Math.max(tall, vv.height); const seen = on && tall - vv.height > 120;
+    if (on) for (const [k, v] of [['--vt', vv.offsetTop], ['--vl', vv.offsetLeft], ['--vw', vv.width], ['--vh', vv.height]]) B.style.setProperty(k, (v || 0) + 'px');
+    B.classList.toggle('kb', on); B.classList.toggle('seen', seen); B.classList.toggle('low', on && (!seen || vv.height < 340));
+    if (B.className !== was) { if (!on) scrollTo(0, 0); if (redo) redo(); }
   }
-  if (vv) {
-    ['resize', 'scroll'].forEach(t => vv.addEventListener(t, fitKeys)); ['focusin', 'focusout'].forEach(t => document.addEventListener(t, () => setTimeout(fitKeys, 50))); tall = vv.height; wide = vv.width;
-    document.addEventListener('mousedown', e => { if (document.body.classList.contains('kb') && e.target.closest('button')) e.preventDefault(); }); // 듣기나 모르겠어요를 눌러도 키보드가 내려가지 않게 한다
-  }
+  ['resize', 'scroll'].forEach(t => vv.addEventListener(t, fitKeys)); document.addEventListener('focusin', fitKeys); document.addEventListener('focusout', () => setTimeout(fitKeys, 50));
+  document.addEventListener('mousedown', e => { const b = document.body.classList.contains('kb') && e.target.closest('button'); if (b && b.dataset.a !== 'bk') e.preventDefault(); }); // 듣기나 모르겠어요를 눌러도 키보드가 내려가지 않게 한다
   const head = (t, back) => { C.crumb(t); scrollTo(0, 0); return `<div class="row"><h1>${t}</h1><span class="sp"></span><button class="btn" data-a="bk">${back}</button></div>`; };
   const purse = k => !C.team() ? '리그를 시작해 내 팀이 생기면 상금을 받을 수 있어요. 지금은 연습으로 풀어요.' : C.left(k) ? `오늘 ${NAME[k]} 훈련으로 ${C.won(C.left(k))}까지 더 벌 수 있어요.` : `오늘 받을 수 있는 ${NAME[k]} 상금 ${C.won(C.cap(k))}를 모두 받았어요. 연습은 계속할 수 있어요.`;
   /** 과목 하나의 오늘 진행: 하루 상금을 모두 받으면 완료 */
@@ -107,7 +109,7 @@
       $('#pp').innerHTML = Q.map((_, i) => `<i class="${log[i] === undefined ? '' : log[i] ? 'o' : 'x'}"></i>`).join('');
       $('#se').innerHTML = p.syms.map(s => `<div>${s.ex.slice(0, tries ? 4 : 3).map(([a, b, v], i) => `<p class="${i === 3 ? 'new' : ''}">${a} <b>${s.m}</b> ${b} = <span>${v}</span></p>`).join('')}</div>`).join(''); $('#sq').textContent = `${p.ask} =`;
     }
-    function next() { tries = 0; inp.value = ''; inp.disabled = ok.disabled = false; gu.hidden = false; nx.hidden = true; $('#sx').innerHTML = ''; draw(); say('규칙을 찾아 답을 써 보세요.', 1); inp.focus({ preventScroll: true }); }
+    function next() { tries = 0; inp.value = ''; inp.disabled = ok.disabled = false; gu.hidden = false; nx.hidden = true; $('#sx').innerHTML = ''; draw(); say('규칙을 찾아 답을 써 보세요.', 1); grab(inp); }
     function close(res) {
       const p = Q[n], got = res ? C.reward(Y.LEVELS[p.lv].prize / (res === 2 ? 1 : 2), '심볼 로직 상금', 'sy') : 0; log[n] = res; sum += got; tries = 1; draw(); $$('#se .new').forEach(e => e.classList.remove('new'));
       inp.value = p.ans; inp.disabled = ok.disabled = true; gu.hidden = true; nx.hidden = false; nx.textContent = n < Q.length - 1 ? '다음' : '결과 보기';
@@ -119,7 +121,7 @@
       if (+v === Q[n].ans) return close(tries ? 1 : 2); if (tries) return close(0);
       tries = 1; draw(); say(`${v}${has(v, '은', '는')} 아니에요. 예시를 하나 더 줄게요. 이번에 맞히면 상금의 절반을 받아요.`); inp.select();
     };
-    gu.onclick = () => { if (tries) return close(0); tries = 1; draw(); say('예시를 하나 더 줄게요. 이번에 맞히면 상금의 절반을 받아요.', 1); inp.focus({ preventScroll: true }); };
+    gu.onclick = () => { if (tries) return close(0); tries = 1; draw(); say('예시를 하나 더 줄게요. 이번에 맞히면 상금의 절반을 받아요.', 1); grab(inp); };
     nx.onclick = () => {
       if (++n < Q.length) return next(); const good = log.filter(x => x).length;
       C.app.innerHTML = `${head(`${Q.length}문제 중 ${good}문제 정답!`, '뒤로')}<p class="note">${sum ? `상금 ${C.won(sum)}를 벌었어요. ` : ''}${purse('sy')}</p><div class="list sy-r">${Q.map((p, i) => `<div class="bk"><span><b>${Y.LEVELS[p.lv].name}</b> ${p.ask} = ${p.ans}<br><span class="dim">${p.syms.map(s => `${s.m} ${Y.rule(s.r)}`).join(', ')}</span></span><b class="${log[i] ? 'pos' : 'neg'}">${['못 맞힘', '힌트 보고 정답', '정답'][log[i]]}</b></div>`).join('')}</div><p><button class="btn main shoot" data-a="ag">한 판 더</button></p>`;
@@ -147,7 +149,7 @@
     const pips = () => { $('#pp').innerHTML = Q.map((_, i) => `<i class="${log[i] === undefined ? '' : log[i] ? 'o' : 'x'}"></i>`).join(''); };
     function draw() {
       const x = Q[n]; tries = 0; $('#pn').textContent = `${n + 1}번째 공, ${K.GRADE[x.g].name} ${C.won(K.GRADE[x.g].prize)}`; $('#pq').innerHTML = `<b class="hj">${x.c}</b><span id="hh" hidden>${x.h} <i id="ha" class="gap"></i></span>`; // 훈은 힌트라서 숨겨 둔다
-      ball.className = 'pk-ball'; gk.setAttribute('class', 'pk-gk'); nx.hidden = true; gu.hidden = false; inp.value = ''; inp.className = ''; inp.disabled = shot.disabled = false; say('이 한자의 음을 한글로 쓰고 차세요.'); pips(); inp.focus({ preventScroll: true });
+      ball.className = 'pk-ball'; gk.setAttribute('class', 'pk-gk'); nx.hidden = true; gu.hidden = false; inp.value = ''; inp.className = ''; inp.disabled = shot.disabled = false; say('이 한자의 음을 한글로 쓰고 차세요.'); pips(); grab(inp);
     }
     function close(res, how) {
       const x = Q[n], g = K.GRADE[x.g], state = K.mark(rec, x.c, res); C.store.set('hanja', rec); log[n] = res; const pay = res ? C.reward(res === 2 ? g.prize : Math.ceil(g.prize / 2e4) * 1e4, '한자 승부차기 상금', 'hanja') : 0; if (res) { got++; sum += pay; }
@@ -162,7 +164,7 @@
       if (r < 0) return say(/[a-z]/i.test(t) ? '영어가 들어갔어요. 한/영 키를 눌러 한글로 바꿔 주세요.' : '음만 한글 한 글자로 써 주세요.', 'x'); if (r) return close(tries ? 1 : 2, r);
       if (tries++) return close(0); say(`${t.trim().slice(-1)}${(t.trim().slice(-1).charCodeAt(0) - 0xac00) % 28 ? '은' : '는'} 아니에요. ${help()}`, 'x'); inp.select();
     };
-    gu.onclick = () => { if (tries++) return close(0); say(help()); inp.value = ''; inp.focus({ preventScroll: true }); };
+    gu.onclick = () => { if (tries++) return close(0); say(help()); inp.value = ''; grab(inp); };
     nx.onclick = () => { if (++n < Q.length) draw(); else end(); };
     function end() {
       const miss = Q.filter((_, i) => !log[i]), c = K.count(rec);
@@ -217,7 +219,7 @@
         if (log[n] !== undefined) return; const e = lt[Math.min(val.length, lt.length - 1)], a = e.getBoundingClientRect(), b = box.getBoundingClientRect(); ball.style.left = a.left - b.left + a.width / 2 + 'px'; ball.style.top = a.bottom - b.top + 17 + 'px';
       }
       const first = other ? '문장에 맞게 모양이 조금 바뀐 단어예요. 끝까지 쓰세요.' : sent ? '문장의 빈칸에 들어갈 스펠링을 쓰세요.' : kd === 'half' ? '보이는 글자를 도움 삼아 빈칸에 들어갈 스펠링을 쓰세요.' : '예문을 읽고 빈칸에 들어갈 스펠링을 쓰세요.';
-      redo = () => { if (document.contains(box)) show(); }; say(first); show(); inp.focus({ preventScroll: true }); if (v) speak(read);
+      redo = () => { if (document.contains(box)) show(); }; say(first); show(); grab(inp); if (v) speak(read);
       function close(res) {
         if (log[n] !== undefined) return; const now = E.mark(rec, x.k, res, d); C.store.set('eng', rec); log[n] = res; const pay = res ? C.reward(E.PRIZE[kd] / (res === 2 ? 1 : 2), '영어 스펠링 상금', 'eng') : 0; sum += pay; if (now >= 3 && stage < 3) ups.push(x);
         $('#pp').children[n].className = res ? 'o' : 'x'; inp.disabled = true; $('.shoot2').disabled = true; gu.hidden = true;
@@ -227,14 +229,14 @@
         $('#ec').innerHTML = card(x); spk(); speak(x.s); nx.textContent = n < Q.length - 1 ? '다음' : '결과 보기'; nx.hidden = false; nx.focus({ preventScroll: true });
       }
       inp.oninput = () => { if (/[ㄱ-힣]/.test(inp.value)) say('한글이 들어갔어요. 한/영 키를 눌러 영어로 바꿔 주세요.', 'x'); val = E.letters(inp.value).slice(0, key.length); show(); };
-      box.onclick = () => inp.focus({ preventScroll: true });
+      box.onclick = () => grab(inp);
       box.onsubmit = e => {
         e.preventDefault(); if (log[n] !== undefined) return; if (!val) return say('영어로 스펠링을 써 주세요.', 'x'); if (val === key) return close(tries ? 1 : 2);
         if (other && val === E.letters(x.w)) return say('거의 맞았어요! 문장에 맞게 끝이나 모양을 바꿔 보세요.'); if (val.length < key.length) return say(`아직 ${key.length - val.length}글자가 남았어요. 끝까지 써 보세요.`, 'x');
         if (tries++) return close(0); const bad = [...key].filter((q, i) => val[i] !== q).length; [...key].forEach((q, i) => { if (val[i] === q) hint.add(i); }); // 맞은 자리는 보여주고 다시 쓰게 한다
-        val = inp.value = ''; show(); say(`${bad}글자가 달라요. 맞은 글자를 남겨 둘게요. 이번에 맞히면 상금의 절반을 받아요.`, 'x'); inp.focus({ preventScroll: true });
+        val = inp.value = ''; show(); say(`${bad}글자가 달라요. 맞은 글자를 남겨 둘게요. 이번에 맞히면 상금의 절반을 받아요.`, 'x'); grab(inp);
       };
-      gu.onclick = () => { if (tries++) return close(0); const rest = low.map((_, i) => i).filter(i => !hint.has(i)).sort(() => rng() - .5); rest.slice(0, Math.ceil(rest.length / 2)).forEach(i => hint.add(i)); show(); say('글자를 더 보여줄게요. 이번에 맞히면 상금의 절반을 받아요.'); inp.focus({ preventScroll: true }); };
+      gu.onclick = () => { if (tries++) return close(0); const rest = low.map((_, i) => i).filter(i => !hint.has(i)).sort(() => rng() - .5); rest.slice(0, Math.ceil(rest.length / 2)).forEach(i => hint.add(i)); show(); say('글자를 더 보여줄게요. 이번에 맞히면 상금의 절반을 받아요.'); grab(inp); };
     }
     function end() {
       const ok = log.filter(v => v).length, miss = [...new Set(Q.filter((_, i) => !log[i]))], c = E.count(rec);
