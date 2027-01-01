@@ -51,7 +51,7 @@
   const star = (p, role) => p.legend && role === 'ST' && fit(p, role) === 1 ? 1.08 : 1;
   /** 포지션에 맞춰 최고의 선발 11명 + 교체 9명을 고른다 */
   /** 남은 체력이 능력에 주는 영향: 60까지는 그대로, 그 아래로 점점 크게 줄고 30 아래는 지친 상태 */
-  const ST = root.STAM_TEST || { slope: .01, use: 1 };
+  const ST = root.STAM_TEST || { slope: .02, use: .85 }; // use: 닳는 속도, slope: 60 아래에서 1마다 줄어드는 힘
   const drop = e => e >= 60 ? 1 : 1 - (60 - e) * ST.slope;
   const TIRED = 30, COST = 10; // 지침 기준, 필살기 한 번에 쓰는 체력
   /** 지친 채로 시작하는 선수는 경기 전체로 볼 때 이만큼 손해 */

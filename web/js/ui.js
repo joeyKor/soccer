@@ -277,7 +277,7 @@
       $('[data-y]').onclick = () => { send({ type: 'sub', side: mine, out: a.p.id, in: c.id }); skip[a.p.id] = 1; $('#tip').innerHTML = ''; if (paused) pause(false); };
       $('[data-n]').onclick = () => { skip[a.p.id] = 1; tip(); };
     }
-    const RATE = FM.TICKS / 90; // 1배속에서 한 경기 90초
+    const RATE = FM.TICKS / 60; // 1배속에서 한 경기 60초 (실시간 대전과 같다)
     let lastHud = 0;
     function frame(now) {
       if (!document.contains($('canvas'))) return;
