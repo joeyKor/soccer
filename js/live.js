@@ -4,7 +4,7 @@
    방: soccer/rooms/코드/{h 방장, g 손님}. 각자 자기 칸에만 쓴다. */
 (function () {
   'use strict';
-  const D = 150, BEAT = 400, LOBBY = 3000, LOST = 25000, RATE = FM.TICKS / 60, KEY = 'fm.room', PROTO = 4; // 한 경기 60초. 속도나 D를 바꾸면 PROTO를 올려 옛 판과 섞이지 않게 한다
+  const D = 150, BEAT = 400, LOBBY = 3000, LOST = 25000, RATE = FM.TICKS / 60, KEY = 'fm.room', PROTO = 5; // 한 경기 60초. 속도나 D를 바꾸면 PROTO를 올려 옛 판과 섞이지 않게 한다
   const hash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; return h; };
   /** 게임 판이 같은지 보는 값: 능력치 전체와, 정해진 경기 하나를 돌린 결과 */
   let ver = '';
@@ -43,10 +43,10 @@
         if (R.M && !R.solo) out.upto = Math.min(FM.TICKS, Math.max(out.upto, R.M.tick + D)); // 여기까지는 새 명령을 넣지 않겠다는 약속
         out.q = Math.max(out.q + 1, Date.now()); if (!closed) keep();
         try {
-          const r = await fetch(mine + '.json?print=silent', { method: 'PUT', body: Net.seal(key, { s: JSON.stringify(out) }), signal: AbortSignal.timeout(6000), keepalive: !!out.bye });
+          const r = await fetch(mine + '.json?print=silent', { method: 'PUT', body: Net.seal(key, { s: JSON.stringify(out) }), signal: AbortSignal.timeout(6000), keepalive: closed });
           if (r.status === 401 || r.status === 403) { R.denied = true; busy = false; tell(); return false; } if (!r.ok) throw 0;
-        } catch (e) { if (out.bye) break; dirty = true; await new Promise(q => setTimeout(q, 500)); }
-      } while (dirty && !(closed && !out.bye)); busy = false; return true;
+        } catch (e) { if (closed) break; dirty = true; await new Promise(q => setTimeout(q, 500)); }
+      } while (dirty); busy = false; return true;
     };
     function hear(pub) {
       R.heard = performance.now(); if (!pub || typeof pub.s !== 'string') return; const o = parse(pub.s); if (!o || R.opp && o.q <= R.opp.q) return;
@@ -93,9 +93,10 @@
     /** 상대가 돌아오지 않으면 그 팀은 컴퓨터가 맡는다. 되돌리지 않는다 */
     R.alone = function () { if (R.solo) return; R.solo = true; out.solo = R.M.tick; R.M.sides[1 - R.side].ai = true; R.send(); tell(); };
     R.begin = function (M, step) { R.M = M; R.step = step; last = 0; ptr = [0, 0]; pend = [[], []]; pull(R.side, out.log); if (R.opp) pull(1 - R.side, R.opp.log); R.send(); };
-    R.close = function () { closed = true; clearInterval(timer); if (es) es.close(); forget(); };
+    const shut = () => { closed = true; clearInterval(timer); if (es) es.close(); forget(); delete out.team.name; }; // 서버에 남는 내 상태에서 감독 이름은 지운다
+    R.close = function () { if (closed) return; shut(); if (R.M) R.send(); };
     /** 스스로 나간다 */
-    R.leave = function () { if (closed) return; const tellThem = !out.end; R.close(); if (tellThem) { out.bye = 1; R.send(); } };
+    R.leave = function () { if (closed) return; shut(); if (!out.end) out.bye = 1; R.send(); };
     return R;
   }
   const forget = () => { try { sessionStorage.removeItem(KEY); } catch (e) { /* 없음 */ } };

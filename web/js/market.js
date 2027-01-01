@@ -9,7 +9,7 @@
   const GROUP = { GK: 'GK', CB: 'DF', LB: 'DF', RB: 'DF', DM: 'MF', CM: 'MF', AM: 'MF', LW: 'FW', RW: 'FW', ST: 'FW' }, NEED = { GK: 2, DF: 6, MF: 4, FW: 3 };
   const unit = v => Math.round(v / UNIT) * UNIT, group = p => GROUP[p.roles[0]];
   /* 승리 상금: 시작할 때 돈을 미리 빼고, 이기면 낸 돈 + 상금, 비기면 낸 돈을 돌려준다. 중간에 나가면 진 것과 같다 */
-  const STAKES = [0, 1000000, 3000000, 5000000];
+  const STAKES = [0, 500000, 1000000]; // 0은 고를 수 없고, 가진 돈이 50만보다 적을 때만 쓴다
   // [상대 전력 - 우리 전력, 이겼을 때 받는 배수]: 16팀을 1,400번 붙여서 잰 승률로 정했다
   const ODDS = [[-15, .1], [-12, .2], [-9, .35], [-6, .6], [-3, .8], [0, 1], [3, 1.3], [6, 1.6], [9, 2.2], [12, 4]];
   function odds(d) { if (d <= ODDS[0][0]) return ODDS[0][1]; for (let i = 1; i < ODDS.length; i++) if (d <= ODDS[i][0]) { const [a, x] = ODDS[i - 1], [b, y] = ODDS[i]; return x + (y - x) * (d - a) / (b - a); } return ODDS[ODDS.length - 1][1]; }

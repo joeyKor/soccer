@@ -10,6 +10,8 @@
   const newCode = () => Array.from({ length: 6 }, () => ABC[rnd(ABC.length)]).join('');
   const newKey = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
   const clean = t => String(t).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  /** 실시간 대전에서 보여 줄 감독 이름. 글자, 숫자, 빈칸만 남기고 10글자까지. 쓸 수 없으면 '' (그때는 별명을 쓴다) */
+  const okName = t => typeof t === 'string' ? t.normalize('NFC').replace(/[^가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9 ]/g, '').replace(/ +/g, ' ').trim().slice(0, 10).trim() : '';
   const okCode = c => c.length === 6 && [...c].every(q => ABC.includes(q));
   const fail = why => Object.assign(new Error(why), { why });
   async function call(code, tail, opt) {
@@ -41,8 +43,8 @@
       if (own.length < Market.MIN || ids.length - own.length > 3 || !gk || !Object.hasOwn(FM.FORMATIONS, q.f) || !Array.isArray(q.t) || q.t.length !== 3 || !q.t.every(v => int(v, 0, 2))) return null;
       if (!Array.isArray(q.xi) || q.xi.length !== 11 || !Array.isArray(q.b) || q.b.length > 20 || !q.xi.concat(q.b).every(known)) return null;
       const no = id => q.no && int(q.no[id], 1, 99) ? q.no[id] : all[id].no0 || all[id].no;
-      return { nick: nick(d.nick), team: t, players: ids.map(id => ({ p: all[id], no: no(id) })), formation: q.f, mentality: q.t[0], press: q.t[1], passing: q.t[2], xi: q.xi, bench: q.b };
+      return { nick: nick(d.nick), name: okName(d.name), team: t, players: ids.map(id => ({ p: all[id], no: no(id) })), formation: q.f, mentality: q.t[0], press: q.t[1], passing: q.t[2], xi: q.xi, bench: q.b };
     } catch (e) { return null; }
   }
-  window.Net = { DB, V, seal, pack, newCode, newKey, upload, fetchTeam, read, nick, NICKS: A.length * B.length, rnd, clean, okCode };
+  window.Net = { DB, V, seal, pack, newCode, newKey, upload, fetchTeam, read, nick, NICKS: A.length * B.length, rnd, clean, okCode, okName };
 })();
