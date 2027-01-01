@@ -3,7 +3,20 @@
 (function (root) {
   'use strict';
   const A = root.Archery, K = root.Hanja, Y = root.SymbolLogic, E = root.English, SUB = { math: '수학', hanja: '한자', eng: '영어' }, NAME = Object.assign({ ar: '수식양궁', sy: '심볼 로직' }, SUB), LV = A.LEVELS, $ = (q, r) => (r || document).querySelector(q), $$ = (q, r) => [...(r || document).querySelectorAll(q)];
-  let C = null;
+  let C = null, redo = null;
+  /* 휴대폰 키보드가 올라오면 body에 kb를 붙이고, 가려지지 않은 자리(visualViewport)에 문제와 입력칸만 모은다 (style.css의 body.kb) */
+  const vv = root.visualViewport; let tall = 0, wide = 0;
+  function fitKeys() {
+    const e = document.activeElement, mine = e && ['sa', 'hi', 'ei'].includes(e.id) && !e.disabled, B = document.body; if (Math.abs(vv.width - wide) > 40) { wide = vv.width; tall = 0; }
+    tall = Math.max(tall, vv.height); const on = !!mine && vv.scale < 1.1 && matchMedia('(pointer:coarse)').matches && tall - vv.height > 120, was = B.classList.contains('kb');
+    if (on) { B.style.setProperty('--vt', vv.offsetTop + 'px'); B.style.setProperty('--vh', vv.height + 'px'); }
+    B.classList.toggle('low', on && vv.height < 340); // 작은 휴대폰
+    if (on !== was) { B.classList.toggle('kb', on); if (!on) scrollTo(0, 0); if (redo) redo(); }
+  }
+  if (vv) {
+    ['resize', 'scroll'].forEach(t => vv.addEventListener(t, fitKeys)); ['focusin', 'focusout'].forEach(t => document.addEventListener(t, () => setTimeout(fitKeys, 50))); tall = vv.height; wide = vv.width;
+    document.addEventListener('mousedown', e => { if (document.body.classList.contains('kb') && e.target.closest('button')) e.preventDefault(); }); // 듣기나 모르겠어요를 눌러도 키보드가 내려가지 않게 한다
+  }
   const head = (t, back) => { C.crumb(t); scrollTo(0, 0); return `<div class="row"><h1>${t}</h1><span class="sp"></span><button class="btn" data-a="bk">${back}</button></div>`; };
   const purse = k => !C.team() ? '리그를 시작해 내 팀이 생기면 상금을 받을 수 있어요. 지금은 연습으로 풀어요.' : C.left(k) ? `오늘 ${NAME[k]} 훈련으로 ${C.won(C.left(k))}까지 더 벌 수 있어요.` : `오늘 받을 수 있는 ${NAME[k]} 상금 ${C.won(C.cap(k))}를 모두 받았어요. 연습은 계속할 수 있어요.`;
   /** 과목 하나의 오늘 진행: 하루 상금을 모두 받으면 완료 */
@@ -204,7 +217,7 @@
         if (log[n] !== undefined) return; const e = lt[Math.min(val.length, lt.length - 1)], a = e.getBoundingClientRect(), b = box.getBoundingClientRect(); ball.style.left = a.left - b.left + a.width / 2 + 'px'; ball.style.top = a.bottom - b.top + 17 + 'px';
       }
       const first = other ? '문장에 맞게 모양이 조금 바뀐 단어예요. 끝까지 쓰세요.' : sent ? '문장의 빈칸에 들어갈 스펠링을 쓰세요.' : kd === 'half' ? '보이는 글자를 도움 삼아 빈칸에 들어갈 스펠링을 쓰세요.' : '예문을 읽고 빈칸에 들어갈 스펠링을 쓰세요.';
-      say(first); show(); inp.focus({ preventScroll: true }); if (v) speak(read);
+      redo = () => { if (document.contains(box)) show(); }; say(first); show(); inp.focus({ preventScroll: true }); if (v) speak(read);
       function close(res) {
         if (log[n] !== undefined) return; const now = E.mark(rec, x.k, res, d); C.store.set('eng', rec); log[n] = res; const pay = res ? C.reward(E.PRIZE[kd] / (res === 2 ? 1 : 2), '영어 스펠링 상금', 'eng') : 0; sum += pay; if (now >= 3 && stage < 3) ups.push(x);
         $('#pp').children[n].className = res ? 'o' : 'x'; inp.disabled = true; $('.shoot2').disabled = true; gu.hidden = true;
