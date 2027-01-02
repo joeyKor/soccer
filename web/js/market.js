@@ -101,6 +101,18 @@
     s.market = { seed: (s.seed ^ 0x5F3759DF) >>> 0, tries: {}, best: {}, done: {}, news: [] };
     aiDeals(s); return true;
   }
+  /* ---------- 체험 모드 (관리자만): s.try가 있는 시즌에서만 된다. 진짜 리그와 따로 저장한다 ---------- */
+  const TRY_CASH = 1000000000, TRY_AI = 150000000;
+  /** 돈을 10억 유로까지 채운다 */
+  function fill(s) { const n = TRY_CASH - s.money[s.me]; if (!s.try || n <= 0) return false; earn(s, 'try', n, '체험 돈 채우기'); return true; }
+  /** 시즌 중에도 시장을 연다. 다른 팀도 선수를 살 수 있게 돈을 채워 준다 */
+  function openTry(s) {
+    if (!s.try || s.market || League.hasMine(s)) return false; TEAMS.forEach(t => { if (t.id !== s.me) s.money[t.id] = Math.max(s.money[t.id], TRY_AI); });
+    s.try++; s.market = { seed: Math.imul(s.seed ^ s.try, 0x9E3779B1) >>> 0, tries: {}, best: {}, done: {}, news: [] }; return true; // 다른 팀끼리는 사고팔지 않는다. 체험하는 사람이 누구든 살 수 있어야 한다
+  }
+  /** 함께하는 레전드를 바로 돌려보낸다 */
+  function dismiss(s, p) { if (!s.try || !s.legends[p.id]) return false; delete s.legends[p.id]; p.team = 'leg'; p.no = p.no0 || p.no; return true; }
+
   /** AI 팀끼리의 이적: 선발이 좋아지고 돈이 되는 선수를 데려온다 */
   function aiDeals(s) {
     const rng = FM.makeRng(s.market.seed), ids = TEAMS.map(t => t.id).filter(t => t !== s.me), count = {};
@@ -195,7 +207,7 @@
     }
   }
   /** 시장을 닫고 다음 시즌을 만든다 */
-  function next(s, seed) { const n = League.create(s.me, seed, s.no + 1); for (const k of ['money', 'moved', 'nos', 'ledger', 'hist', 'legends', 'legLog']) n[k] = s[k]; if (s.debt) n.debt = s.debt; if (s.tk) n.tk = s.tk; n.hof = honors(s); return n; }
+  function next(s, seed) { const n = League.create(s.me, seed, s.no + 1); for (const k of ['money', 'moved', 'nos', 'ledger', 'hist', 'legends', 'legLog']) n[k] = s[k]; if (s.debt) n.debt = s.debt; if (s.tk) n.tk = s.tk; if (s.try) n.try = s.try; n.hof = honors(s); return n; }
 
-  root.Market = { honors, TICKET, HOLD, USE, tickets, ticketBlocked, buyTicket, useTicket, CAP, GATE, wage, wages, payday, book, full, STAKES, odds, reward, bet, settle, START, LEG_GAMES, LEG_MAX, hireBlocked, hire, afterRound, own, MIN, MAX, TRIES, UNIT, career, apply, earn, income, open, ask, blocked, offer, bids, sellBlocked, sell, next, squad, lineup, gain, unit, group };
+  root.Market = { fill, openTry, dismiss, TRY_CASH, honors, TICKET, HOLD, USE, tickets, ticketBlocked, buyTicket, useTicket, CAP, GATE, wage, wages, payday, book, full, STAKES, odds, reward, bet, settle, START, LEG_GAMES, LEG_MAX, hireBlocked, hire, afterRound, own, MIN, MAX, TRIES, UNIT, career, apply, earn, income, open, ask, blocked, offer, bids, sellBlocked, sell, next, squad, lineup, gain, unit, group };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -38,3 +38,10 @@ console.log([95,91,88,85,82,80,77,75,72,70,67].map(o=>o+':'+PLAYERS.filter(p=>p.
  s=Market.next(JSON.parse(JSON.stringify(s)),12);assert(League.valid(s)&&s.hof.length===1&&Market.honors(s).length===1);end(s,{},{});Market.apply(s);assert(Market.open(s));assert.equal(s.hof.length,2);assert.equal(s.hof[1].g,null);
  const o=JSON.parse(JSON.stringify(s));delete o.hof;o.hist[0].top=P(0);o.hist[0].goals=9;assert.deepEqual(Market.honors(o).map(q=>[q.champ,q.g&&q.g.n,q.a]),[['seo',9,null],['seo',null,null]]);
  o.hof=[{k:'x',me:'seo',champ:'<b>',rank:1,pts:1,g:null,a:null},5,null];assert.equal(Market.honors(o).length,1);Market.apply(null);console.log('명예의 전당 통과')}
+
+// 체험 모드: 시즌 중에도 시장이 열리고, 진짜 리그에서는 아무 일도 하지 않는다
+{const r=League.create('seo',3);Market.apply(r);const b4=JSON.stringify(r);assert(!Market.fill(r)&&!Market.openTry(r)&&!Market.dismiss(r,LEGENDS[0]));assert.equal(JSON.stringify(r),b4);r.market={};assert(!League.valid(r),'진짜 리그는 시즌 중 시장이 안 된다');
+ const s=League.create('seo',4);s.try=1;Market.apply(s);assert(Market.fill(s)&&!Market.fill(s));assert.equal(s.money.seo,1e9);assert(Market.openTry(s)&&!Market.openTry(s));assert(League.valid(JSON.parse(JSON.stringify(s))));
+ for(const p of LEGENDS){if(Object.keys(s.legends).length===Market.LEG_MAX){const q=LEGENDS.find(z=>s.legends[z.id]);assert(Market.dismiss(s,q)&&q.team==='leg')}Market.fill(s);assert(Market.hire(s,p),p.short);check(s)}
+ const own=Market.squad('seo').filter(p=>!p.legend).sort((a,b)=>b.ovr-a.ovr)[0],bid=Market.bids(s,own);assert(bid.length&&Market.sell(s,own,bid[0].team));const t=PLAYERS.filter(p=>p.team!=='seo'&&!Market.blocked(s,p)).sort((a,b)=>b.value-a.value)[0];Market.fill(s);assert(Market.offer(s,t,Market.ask(s,t)).ok);check(s);
+ s.market=null;assert(Market.openTry(s)&&!s.market.done[t.id]);Market.apply(null);console.log('체험 모드 통과')}
