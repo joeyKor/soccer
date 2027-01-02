@@ -638,6 +638,7 @@
     };
     M.runToEnd = function () { while (!M.finished) M.step(); return M; };
     M.shotInfo = () => !!flight && (flight.pow > 0 || flight.sure); // 필살기로 나간 공인지
+    M.shooting = () => !!flight && flight.kind === 'shot'; // 슛이 날아가는 중인지
     M.ready = (s, id) => { const T = sides[s], q = T.sp[id], a = T.pl.find(z => z.p.id === id && !z.sent); return q ? { tired: !!a && a.energy < TIRED, left: q.left, arm: q.arm, on: !!a, busy: !!a && (a.hot > 0 || a.wall > 0 || a.p.sp.k === 'engine' && T.boost > 0) } : null; };
     /** 뛴 선수들의 남은 체력 */
     M.energyLeft = s => { const o = Object.assign({}, sides[s].left); sides[s].pl.forEach(a => o[a.p.id] = a.energy); return o; };

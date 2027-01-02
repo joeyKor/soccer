@@ -231,18 +231,18 @@
     const send = c => lv ? lv.cmd(c) : M.command(c); window.__match = M; // 점검용
     let prev = null, acc = 0, last = 0, paused = false, seen = 0, hide = 0;
     app.innerHTML = `<div class="score" style="--hc:${K[0].c};--hx:${on(K[0].c)};--ac:${K[1].c};--ax:${on(K[1].c)}"><div class="h">${H.name}</div><div class="m"><strong id="sc">0 : 0</strong><small id="ck">전반 1분</small></div><div class="a">${A.name}</div></div>
-      <div class="match"><div><div class="field"><canvas aria-label="2D 경기 화면" role="img"></canvas><div id="bn"></div></div>
-      <div class="row ctl">${lv ? '' : '<button class="btn main" id="pz">일시정지</button>'}<button class="btn ${lv ? 'main' : ''}" id="tc">교체·전술</button><span class="sp"></span><button class="btn" id="nm" aria-pressed="${S.names}">이름 표시</button>${lv ? '<button class="btn" id="lx">나가기</button>' : `${[1, 2, 4].map(v => `<button class="btn" data-v="${v}" aria-pressed="${v === S.speed}">${v}배속</button>`).join('')}<button class="btn" id="sk">결과 바로 보기</button>`}</div></div>
+      <div class="match"><div><div class="field"><canvas aria-label="2D 경기 화면" role="img"></canvas><div id="bn"></div>${lv ? '<div id="to" hidden></div>' : ''}</div>
+      <div class="row ctl">${lv ? '<button class="btn gold" id="tm">작전 시간</button>' : ''}${lv ? '' : '<button class="btn main" id="pz">일시정지</button>'}<button class="btn ${lv ? 'main' : ''}" id="tc">교체·전술</button><span class="sp"></span><button class="btn" id="nm" aria-pressed="${S.names}">이름 표시</button>${lv ? '<button class="btn" id="lx">나가기</button>' : `${[1, 2, 4].map(v => `<button class="btn" data-v="${v}" aria-pressed="${v === S.speed}">${v}배속</button>`).join('')}<button class="btn" id="sk">결과 바로 보기</button>`}</div></div>
       <div class="side"><div id="net" role="status"></div><div id="tip" role="status"></div><div id="sp"></div><div class="stats" id="st"></div><div class="feed" id="fd" aria-label="경기 중계"></div></div></div>`;
     const view = new FMView.View($('canvas'), K), nm = id => BY[id].short;
     const snap = () => { const a = []; for (const s of M.sides) for (const q of s.pl) a.push({ x: q.x, y: q.y }); a.ball = { x: M.ball.x, y: M.ball.y, z: M.ball.z }; return a; };
-    const say = { skill: e => `필살기! ${nm(e.id)}의 ${e.n}!`, goal: e => `골! ${josa(nm(e.id), '이', '가')} 넣었습니다.${e.assist ? ` 도움 ${nm(e.assist)}.` : e.pen ? ' 페널티킥.' : ''} ${e.score[0]} : ${e.score[1]}`, save: e => `${nm(e.id)}, ${nm(e.by)}의 슛을 막아냅니다.`, yellow: e => `${nm(e.id)}, 경고를 받습니다.`, red: e => `${nm(e.id)}, 퇴장입니다!`, penalty: () => '페널티킥이 선언됩니다!', sub: e => `${TM[BY[e.id].team].name} 교체: ${nm(e.out)} 대신 ${nm(e.id)}`, half: () => '전반전이 끝났습니다.', full: () => '경기가 끝났습니다.', tactic: e => e.side !== mine && e.auto ? `${josa(op.name, '이', '가')} 전술을 ${OPT.mentality[1][e.mentality]}으로 바꿨습니다!` : '', corner: e => `${[H, A][e.side].name}의 코너킥.`, shot: e => e.result === 'off' ? `${nm(e.id)}의 슛이 빗나갑니다.` : e.result === 'post' ? `${nm(e.id)}의 슛이 골대를 맞습니다!` : e.result === 'block' ? `${nm(e.id)}의 슛이 수비에 막힙니다.` : '' };
+    const say = { skill: e => `${e.side === mine ? '우리 팀' : '상대 팀'} 필살기! ${nm(e.id)}의 ${e.n}!`, goal: e => `골! ${josa(nm(e.id), '이', '가')} 넣었습니다.${e.assist ? ` 도움 ${nm(e.assist)}.` : e.pen ? ' 페널티킥.' : ''} ${e.score[0]} : ${e.score[1]}`, save: e => `${nm(e.id)}, ${nm(e.by)}의 슛을 막아냅니다.`, yellow: e => `${nm(e.id)}, 경고를 받습니다.`, red: e => `${nm(e.id)}, 퇴장입니다!`, penalty: () => '페널티킥이 선언됩니다!', sub: e => `${TM[BY[e.id].team].name} 교체: ${nm(e.out)} 대신 ${nm(e.id)}`, half: () => '전반전이 끝났습니다.', full: () => '경기가 끝났습니다.', tactic: e => e.side !== mine && e.auto ? `${josa(op.name, '이', '가')} 전술을 ${OPT.mentality[1][e.mentality]}으로 바꿨습니다!` : '', corner: e => `${[H, A][e.side].name}의 코너킥.`, shot: e => e.result === 'off' ? `${nm(e.id)}의 슛이 빗나갑니다.` : e.result === 'post' ? `${nm(e.id)}의 슛이 골대를 맞습니다!` : e.result === 'block' ? `${nm(e.id)}의 슛이 수비에 막힙니다.` : '' };
     function feed() {
       while (seen < M.events.length) {
         const e = M.events[seen]; if (e.type === 'shot' && !e.result && !M.finished) break; seen++;
         const t = say[e.type] && say[e.type](e); if (!t) continue;
         $('#fd').insertAdjacentHTML('afterbegin', `<p class="${e.type === 'goal' ? 'g' : e.type === 'skill' ? 'k' : ''}"><span>${e.min}'</span><span>${esc(t)}</span></p>`);
-        if (e.type === 'skill') { const p = BY[e.id]; $('#bn').innerHTML = `<div class="goalb skb" style="--tc:#1d1a14;--tx:#ffd76a">${av(p)}<div><small>${esc(p.short)}의 필살기</small><b>${e.n}!</b></div></div>`; hide = performance.now() + Math.max(700, 1200 / S.speed); }
+        if (e.type === 'skill') { const p = BY[e.id]; $('#bn').innerHTML = `<div class="goalb skb" style="--tc:#1d1a14;--tx:#ffd76a">${av(p)}<div><small>${e.side === mine ? '우리 팀' : '상대 팀'} ${esc(p.short)}의 필살기</small><b>${e.n}!</b></div></div>`; hide = performance.now() + Math.max(700, 1200 / S.speed); }
         if (e.type === 'goal') { const p = BY[e.id], T = TM[p.team]; $('#bn').innerHTML = `<div class="goalb" style="--tc:${T.c1};--tx:${on(T.c1)}">${av(p)}<div><b>골! ${esc(p.short)}</b>${T.name} ${e.min}분</div></div>`; hide = performance.now() + Math.max(800, 1600 / S.speed); }
       }
     }
@@ -255,15 +255,19 @@
     if (lv) { lv.begin(M, () => { prev = snap(); M.step(); }); const l = lv.out.log.filter(c => c.type === 'auto').pop(); if (l) auto = l.on; }
     if (mySp.length && auto && !(lv && lv.out.log.length)) send({ type: 'auto', side: mine, on: true });
     function skills() {
-      if (!mySp.length) return; const q = mySp.map(id => [id, M.ready(mine, id), wait(id)]), key = JSON.stringify([q, auto]); if (key === spKey) return; spKey = key;
-      $('#sp').innerHTML = `<div class="sph"><b>필살기</b><span class="dim">${FM.USES}번씩, 쓸 때마다 체력 ${FM.COST}</span><span class="sp"></span><button class="btn" data-auto aria-pressed="${auto}">자동으로 쓰기</button></div><div class="sps">${q.map(([id, z, w]) => { const p = BY[id], st = !z.on ? '경기장에 없어요' : z.tired && !z.arm && !z.busy && z.left ? '지쳐서 못 써요' : z.busy ? '발동 중!' : z.arm ? '기회를 노리는 중' : w ? '곧 준비해요' : z.left ? `${z.left}번 남음` : '모두 썼어요'; return `<button class="spb ${z.on && (z.busy || z.arm) ? 'hot' : ''}" data-sk="${id}" title="${esc(p.sp.t)}" ${!z.on || z.busy || z.arm || !z.left || z.tired || w ? 'disabled' : ''}>${av(p)}<span><b>${p.sp.n}</b><small>${esc(p.short)}, ${st}</small></span></button>`; }).join('')}</div>`;
+      if (!mySp.length) return; const rest = !!lv && !!lv.stop, now = M.minute(), q = mySp.map(id => { const at = M.events.filter(e => e.type === 'skill' && e.id === id).map(e => e.min); return [id, M.ready(mine, id), wait(id), at, at.length > 0 && now - at[at.length - 1] < 7]; }), key = JSON.stringify([q, auto, rest]); if (key === spKey) return; spKey = key;
+      // 칸 하나가 필살기 한 번: 썼으면 몇 분에 썼는지, 눌러 두었으면 준비 중, 아니면 안 씀
+      const pips = (z, at) => Array.from({ length: FM.USES }, (_, i) => at[i] !== undefined ? `<i class="u">✓ ${at[i]}분에 씀</i>` : i >= FM.USES - z.left ? '<i class="r">안 씀</i>' : z.on ? '<i class="w">준비 중</i>' : '<i class="u">못 씀</i>').join('');
+      $('#sp').innerHTML = `<div class="sph"><b>필살기</b><span class="dim">${FM.USES}번씩, 쓸 때마다 체력 ${FM.COST}</span></div><button class="asw" data-auto role="switch" aria-checked="${auto}"><i aria-hidden="true"></i><span><b>자동 ${auto ? '켜짐' : '꺼짐'}</b><small>${auto ? '알맞은 때에 저절로 써요.' : '쓰고 싶을 때 아래 선수를 누르세요.'}</small></span></button><div class="sps">${q.map(([id, z, w, at, hot]) => {
+        const p = BY[id], can = z.on && !rest && !z.busy && !z.arm && z.left > 0 && !z.tired && !w, st = !z.on ? '경기장에 없어요' : z.busy ? '지금 쓰는 중!' : hot ? '방금 썼어요!' : z.arm ? '기회를 기다려요' : !z.left ? '모두 썼어요' : rest ? '작전 시간이 끝나면 써요' : z.tired ? '지쳐서 못 써요' : w ? '곧 준비해요' : '누르면 써요';
+        return `<button class="spb ${z.on && (z.busy || hot) ? 'hot' : z.on && z.arm ? 'arm' : ''}" data-sk="${id}" title="${esc(p.sp.t)}" ${can ? '' : 'disabled'}>${av(p)}<span><b>${p.sp.n}</b><small>${esc(p.short)} <strong>${st}</strong></small><span class="pips">${pips(z, at)}</span></span></button>`; }).join('')}</div>`;
       $$('[data-sk]').forEach(b => b.onclick = () => { send({ type: 'skill', side: mine, id: b.dataset.sk }); b.disabled = true; if (lv) { went[b.dataset.sk] = performance.now() + 2500; skills(); } if (paused) pause(false); });
       $('[data-auto]').onclick = () => { auto = !auto; store.set('auto', auto); send({ type: 'auto', side: mine, on: auto }); skills(); };
     }
     // 지친 선수 교체 알림: 50분이 지나면 가장 지친 선수와 가장 알맞은 교체 선수를 보여준다
     const skip = {}; let tipKey = '';
     function advice() {
-      const T = M.sides[mine]; if (M.tick < 3300 || M.finished || T.subs >= FM.MAX_SUBS) return null;
+      const T = M.sides[mine]; if (lv && lv.stop || M.tick < 3300 || M.finished || T.subs >= FM.MAX_SUBS) return null;
       for (const a of T.pl.filter(a => !a.sent && a.energy < 50 && !skip[a.p.id] && M.slotOf(a).role !== 'GK').sort((x, y) => x.energy - y.energy)) {
         const role = M.slotOf(a).role, sc = (p, e) => p.ovr * FM.fit(p, role) * FM.drop(Math.max(0, e - 12)), c = T.bench.map(id => BY[id]).filter(p => p.roles[0] !== 'GK').sort((x, y) => sc(y, condOf(y.id)) - sc(x, condOf(x.id)))[0];
         if (c && sc(c, condOf(c.id)) > sc(a.p, a.energy)) return [a, c];
@@ -282,14 +286,34 @@
     function frame(now) {
       if (!document.contains($('canvas'))) return;
       const dt = Math.min(now - (last || now), 100); last = now;
-      if (lv) { lv.drive(now); acc = lv.acc; }
+      if (lv) { lv.drive(now); acc = lv.stop ? 1 : lv.acc; if (stopped !== lv.stop) { stopped = lv.stop; stopped ? halted() : resumed(); } }
       else if (!paused) { acc += dt / 1000 * RATE * S.speed; while (acc >= 1 && !M.finished) { prev = snap(); M.step(); acc--; } }
       if (hide && now > hide) { $('#bn').innerHTML = ''; hide = 0; }
       view.draw(M, prev, paused ? 1 : Math.min(acc, 1), S.names, mine); feed();
-      if (now - lastHud > 200) { hud(); if (lv) line(); lastHud = now; }
+      if (now - lastHud > 200) { hud(); if (lv) { line(); clock(); } lastHud = now; }
       if (M.finished) { hud(); setTimeout(() => result(M), 900); return; }
       loop = requestAnimationFrame(frame);
     }
+    /* 작전 시간: 두 감독이 함께 전술을 바꾼다. 바꾼 내용은 경기가 다시 시작될 때 상대에게 보인다 */
+    let stopped = null, open = null, plan = null, toKey = '', miss = 0; // open 열려 있는 전술 창 { put 바꾼 것 보내기, close }
+    const whose = () => lv.stop.side === mine ? '내 작전 시간' : `${op.name} 작전 시간`;
+    function halted() { plan = null; if (!dlg.open) $('#tc').onclick(); clock(); }
+    function resumed() { if (open) { open.put(); open.close(); } plan = null; clock(); }
+    function finish() { if (open) { open.put(); open.close(); } lv.ready(); clock(); }
+    function clock() {
+      const z = lv.stop, me = z && lv.readyOf(mine), sec = z ? Math.ceil(lv.rest()) : 0, b = $('#tm'); if (!b) return;
+      const t = lv.used[mine] ? '작전 시간 다 씀' : lv.calling() ? '곧 멈춰요' : '작전 시간'; if (b.textContent !== t) b.textContent = t; b.disabled = !lv.canTime();
+      if (lv.missed > miss) { miss = lv.missed; $('#fd').insertAdjacentHTML('afterbegin', `<p><span>${M.minute()}'</span><span>친구가 먼저 작전 시간을 불렀어요. 내 작전 시간은 그대로 남아 있어요.</span></p>`); }
+      const key = z ? `${z.tick}/${me}/${lv.solo || lv.readyOf(1 - mine)}` : '', el = $('#to');
+      if (key !== toKey) {
+        toKey = key; el.hidden = !z;
+        el.innerHTML = z ? `<b>${esc(whose())}</b><strong class="num"></strong><p>${me ? '나는 준비를 마쳤어요.' : '교체와 전술을 바꿀 수 있어요.'}<br>${lv.solo ? '친구와 연결이 끊겼어요.' : lv.readyOf(1 - mine) ? '친구는 준비를 마쳤어요.' : '친구는 작전을 짜는 중이에요.'}</p><div class="row"><button class="btn" data-a="tc">교체·전술</button>${me ? '' : '<button class="btn main" data-a="rd">준비 끝</button>'}</div>` : '';
+        if (z) { $('[data-a=tc]', el).onclick = () => $('#tc').onclick(); if (!me) $('[data-a=rd]', el).onclick = finish; }
+      }
+      if (z) $('strong', el).textContent = sec;
+      if (open) { const n = $('#ln'); n.className = z ? 'lnt' : 'dim'; n.innerHTML = z ? `<b>${esc(whose())}</b> <strong class="num">${sec}초</strong> 남았어요. ${lv.solo ? '' : lv.readyOf(1 - mine) ? '친구는 준비를 마쳤어요. ' : ''}시간이 다 되면 바꾼 대로 시작해요.` : '이 창을 보는 동안에도 경기가 계속돼요. 천천히 바꾸고 싶으면 작전 시간을 부르세요.'; $('[data-a=ok]', dlg).textContent = z ? '준비 끝' : '적용하기'; $('[data-a=x]', dlg).textContent = z ? '경기장 보기' : '취소'; }
+    }
+    if (lv) $('#tm').onclick = () => { lv.time(); clock(); };
     // 실시간 대전의 연결 상태
     function line() {
       const w = lv.wait(), t = lv.solo ? '친구와 연결이 끊겼어요. 남은 시간은 컴퓨터가 친구 팀을 맡아요.' : w > 1.5 ? `친구의 신호를 기다리고 있어요. ${Math.max(0, Math.ceil(lv.LOST - w))}초 뒤에는 컴퓨터가 맡아요.` : '';
@@ -304,13 +328,15 @@
       result(M); };
     $('#tc').onclick = () => {
       const was = paused; pause(true); const T = M.sides[mine], xi = new Array(11); T.pl.forEach(a => xi[a.slot] = a.p.id);
-      const tac = { formation: T.formation, mentality: T.mentality, press: T.press, passing: T.passing, xi, bench: T.bench.slice() };
+      const tac = plan ? JSON.parse(plan) : { formation: T.formation, mentality: T.mentality, press: T.press, passing: T.passing, xi, bench: T.bench.slice() };
       const live = { energy: {}, sent: new Set(T.pl.filter(a => a.sent).map(a => a.p.id)), off: T.off.slice(), left: FM.MAX_SUBS - T.subs, startXi: xi.slice() }; T.pl.forEach(a => live.energy[a.p.id] = a.energy);
-      dlg.className = ''; dlg.innerHTML = `<div class="row"><h2>교체와 전술 (${M.minute()}분, ${M.score.join(' : ')})</h2><span class="sp"></span><button class="btn" data-a="x">취소</button><button class="btn main" data-a="ok">${lv ? '적용하기' : '적용하고 계속'}</button></div>${lv ? '<p class="dim">실시간 대전에서는 이 창을 보는 동안에도 경기가 계속돼요.</p>' : ''}<div id="lb"></div>`;
+      dlg.className = ''; dlg.innerHTML = `<div class="row"><h2>교체와 전술 (${M.minute()}분, ${M.score.join(' : ')})</h2><span class="sp"></span><button class="btn" data-a="x">취소</button><button class="btn main" data-a="ok">${lv ? '적용하기' : '적용하고 계속'}</button></div>${lv ? '<p class="dim" id="ln"></p>' : ''}<div id="lb"></div>`;
       board($('#lb'), tac, live, null, Object.assign({ name: op.name }, ...Object.keys(OPT).map(k => ({ [k]: M.sides[1 - mine][k] })))); dlg.showModal();
-      const close = () => { dlg.onclose = null; if (dlg.open) dlg.close(); pause(was); };
+      const same = JSON.stringify(tac), close = () => { dlg.onclose = null; open = null; if (dlg.open) dlg.close(); pause(was); };
+      const put = () => { const now = JSON.stringify(tac); if (lv && now === same) return; send({ type: 'lineup', side: mine, formation: tac.formation, xi: tac.xi, mentality: tac.mentality, press: tac.press, passing: tac.passing }); if (lv && lv.stop) plan = now; };
+      if (lv) { open = { put, close }; clock(); }
       dlg.onclose = close; $('[data-a=x]', dlg).onclick = close;
-      $('[data-a=ok]', dlg).onclick = () => { send({ type: 'lineup', side: mine, formation: tac.formation, xi: tac.xi, mentality: tac.mentality, press: tac.press, passing: tac.passing }); close(); pause(false); };
+      $('[data-a=ok]', dlg).onclick = () => { if (lv && lv.stop) return finish(); put(); close(); pause(false); };
     };
     hud(); loop = requestAnimationFrame(frame); scrollTo(0, 0);
   }
@@ -788,10 +814,27 @@
     if ($('canvas:not(.sc)', app) && !window.__match.finished) return ask('경기를 그만두고 홈으로 갈까요?', `이 경기는 기록되지 않고, 오늘 경기 횟수는 돌아오지 않아요.${S.mode !== 'league' && S.season && S.season.bet ? ' 상금으로 낸 돈도 돌려받지 못해요.' : ''}`, '홈으로', start);
     start();
   };
-  addEventListener('beforeunload', e => { if (!S.live && $('canvas:not(.sc)', app) && !window.__match.finished) e.preventDefault(); }); // 실수로 새로고침해 횟수를 잃지 않게 묻는다
+  /* 뒤로가기: 게임 밖으로 나가지 않고 앞 화면으로 간다. 화면을 누를 때마다 뒤로 갈 칸을 STEPS개까지 쌓아 두고, 뒤로가기 한 번에 한 칸씩 쓴다.
+     누르지 않고 쌓은 칸은 크롬이 건너뛰므로 누를 때만 쌓는다. 홈에서는 한 번 더 누르면 나간다 */
+  const STEPS = 6; let depth = history.state && history.state.fm || 0, landed = null;
+  const stock = () => { if (landed) return; try { while (depth < STEPS) history.pushState({ fm: depth + 1 }, ''), depth++; } catch (e) { /* 못 쌓으면 예전처럼 나간다 */ } };
+  addEventListener('click', e => { if (e.isTrusted) stock(); }, true); addEventListener('keydown', e => { if (e.isTrusted && e.key !== 'Escape') stock(); }, true);
+  /** 쌓은 칸을 모두 비운 뒤 f를 한다 */
+  const unwind = f => { if (!depth) return f(); landed = f; history.go(-depth); };
+  addEventListener('popstate', e => {
+    const was = depth; depth = e.state && e.state.fm || 0; if (landed) { const f = landed; landed = null; return f(); } if (depth < was) goBack();
+  });
+  function goBack() {
+    const pd = $('#pd'), b = $('[data-a=back],[data-a=bk],[data-a=hub]', app) || S.mode === 'league' && $('[data-a=op]', app);
+    if (pd.open) return pd.close(); if (dlg.open) return dlg.close();
+    if (S.live && !S.live.out.end || $('canvas:not(.sc)', app) && !window.__match.finished) return $('#homeBtn').onclick(); // 경기와 대전은 물어보고 나간다
+    if (b) return b.click(); if (!$('.gh')) return start();
+    unwind(() => { const t = $('#bye') || document.body.appendChild(Object.assign(document.createElement('p'), { id: 'bye' })); t.setAttribute('role', 'status'); t.textContent = '한 번 더 누르면 게임에서 나가요.'; clearTimeout(goBack.t); goBack.t = setTimeout(() => t.remove(), 3000); });
+  }
+  addEventListener('beforeunload', e => { if ((!S.live || !depth && !S.live.out.end) && $('canvas:not(.sc)', app) && !window.__match.finished) e.preventDefault(); }); // 실수로 새로고침해 횟수를 잃지 않게 묻는다
   function credits() {
     if (!PHOTO) {
-      dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>게임 안내</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><p>공부하면서 즐기려고 만든 무료 팬 게임이에요. 구단, 선수, 리그와 아무 관계가 없고 돈을 받지 않아요.</p><p>능력치와 몸값은 게임을 위해 정한 값이고 공식 기록이 아니에요.</p><p>게임 기록은 이 기기의 브라우저에 저장돼요. 실시간 대전을 할 때만 선수단과 전술, 경기 중 명령, 골라 쓰는 별명이 서버에 올라가요. 이름이나 이메일은 받지 않아요.</p>`;
+      dlg.className = 'small'; dlg.onclose = null; dlg.innerHTML = `<div class="row"><h2>게임 안내</h2><span class="sp"></span><button class="btn" data-a="x">닫기</button></div><p>공부하면서 즐기려고 만든 무료 팬 게임이에요. 구단, 선수, 리그와 아무 관계가 없고 돈을 받지 않아요.</p><p>능력치와 몸값은 게임을 위해 정한 값이고 공식 기록이 아니에요.</p><p>게임 기록은 이 기기의 브라우저에 저장돼요. 실시간 대전을 할 때만 선수단과 전술, 경기 중 명령, 감독 이름이 서버에 올라가요. 감독 이름은 대전이 끝나면 지워져요. 진짜 이름 말고 별명을 쓰세요. 이메일은 받지 않아요.</p>`;
       $('[data-a=x]', dlg).onclick = () => dlg.close(); dlg.showModal(); return;
     }
     const link = (u, t) => /^https?:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
@@ -804,7 +847,7 @@
     try {
       const r = await fetch(location.pathname, { cache: 'no-store', signal: AbortSignal.timeout(8000) }), m = r.ok && /data-ver="([0-9a-f]{6})"/.exec(await r.text());
       if (!m || m[1] === VER || sessionStorage.getItem('fm.renew') === m[1] || !$('.gh') || $('#nf') || dlg.open || S.live) return;
-      sessionStorage.setItem('fm.renew', m[1]); location.replace(location.pathname + '?v=' + m[1]); // 같은 판으로는 한 번만 바꾼다
+      sessionStorage.setItem('fm.renew', m[1]); unwind(() => location.replace(location.pathname + '?v=' + m[1])); // 같은 판으로는 한 번만 바꾼다
     } catch (e) { /* 인터넷이 안 되면 지금 판으로 한다 */ }
   }
   document.addEventListener('visibilitychange', renew);
