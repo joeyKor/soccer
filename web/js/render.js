@@ -13,8 +13,40 @@
     const g0 = pick(gk, [h.c1, away]), g1 = pick(gk.filter(c => c !== g0), [h.c1, away]);
     return [{ c: h.c1, gk: g0 }, { c: away, gk: g1 }];
   }
+  /* 필살기 효과: 종류마다 색이 다르다. 경기 배속과 상관없이 SHOW 밀리초 동안 보인다 */
+  const GLOW = { save: '#58d6ff', wall: '#7fb2ff', pass: '#d9a0ff', power: '#ff8a3d', dribble: '#ffd23d', header: '#ff7ab8', engine: '#7dffa8' }, SHOW = 1700;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function View(canvas, kit) {
-    const ctx = canvas.getContext('2d'); let bg = null, k = 1;
+    const ctx = canvas.getContext('2d'); let bg = null, k = 1, seen = -1, shows = []; const trail = new Map();
+    const ring = (x, y, r, c, w, al) => { ctx.globalAlpha = Math.max(0, al); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; };
+    /** 선수 뒤에 까는 빛: 달리는 선수의 잔상, 발동 순간의 빛줄기와 퍼지는 고리 */
+    function under(M, dots, R, now) {
+      if (seen < 0) seen = M.events.length; // 이어서 보는 경기의 지난 필살기는 다시 보여주지 않는다
+      for (; seen < M.events.length; seen++) { const e = M.events[seen]; if (e.type === 'skill') shows.push({ id: e.id, side: e.side, k: e.k, n: e.n, t: now }); }
+      shows = shows.filter(q => now - q.t < SHOW);
+      for (const [a, x, y] of dots) { // 잔상
+        if (!(a.hot > 0 || a.wall > 0)) { trail.delete(a); continue; }
+        const l = trail.get(a) || []; if (!l.length || Math.hypot(l[0][0] - x, l[0][1] - y) > .7) l.unshift([x, y]); l.length = Math.min(l.length, 9); trail.set(a, l);
+        ctx.fillStyle = GLOW[a.p.sp && a.p.sp.k] || GLOW.dribble; l.forEach(([u, v], j) => { ctx.globalAlpha = .42 * (1 - j / 9); ctx.beginPath(); ctx.arc(u, v, R * (1 - j * .07), 0, 7); ctx.fill(); }); ctx.globalAlpha = 1;
+      }
+      for (const q of shows) {
+        const u = still ? .35 : (now - q.t) / SHOW, c = GLOW[q.k] || GLOW.dribble, d = dots.find(([a]) => a.p.id === q.id && a.side === q.side); if (!d) continue; const [, x, y] = d;
+        if (q.k === 'engine') for (const [a, m, n] of dots) if (a.side === q.side) ring(m, n, R + .5 + (u * 2 % 1) * 2.6, c, .6, 1 - u); // 팀 모두가 빛난다
+        ctx.save(); ctx.translate(x, y); ctx.globalAlpha = (1 - u) * .85; ctx.fillStyle = c; ctx.rotate(u * 1.4); // 빛줄기
+        for (let i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); const r = R + 1 + Math.min(1, u * 4) * (i % 2 ? 4.5 : 6.5); ctx.beginPath(); ctx.moveTo(R * .6, -.55); ctx.lineTo(r, 0); ctx.lineTo(R * .6, .55); ctx.fill(); }
+        ctx.restore(); ctx.globalAlpha = (1 - u) * .5; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, R + 1.8, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+        ring(x, y, R + 1 + u * 9, c, .8 * (1 - u) + .15, 1 - u); if (u > .15) ring(x, y, R + 1 + (u - .15) * 9, '#ffffff', .35, .8 - u);
+      }
+    }
+    /** 선수 위에 쓰는 필살기 이름 */
+    function over(dots, R, now) {
+      const f = Math.max(2.7, 13 / ((canvas.clientWidth || 800) / (W + PAD * 2)));
+      for (const q of shows) {
+        const u = (now - q.t) / SHOW, d = dots.find(([a]) => a.p.id === q.id && a.side === q.side); if (!d) continue;
+        ctx.font = `800 ${f}px "Malgun Gothic",sans-serif`; const w = ctx.measureText(q.n).width / 2 + f * .5, x = Math.min(Math.max(d[1], w - PAD + .3), W + PAD - w - .3), up = d[2] - R - 2 - f, y = (up < f * .7 - PAD ? d[2] + R + 2.6 + f : up) - (still ? 0 : Math.min(1, u * 5) * .8);
+        ctx.globalAlpha = u > .8 ? (1 - u) * 5 : 1; ctx.fillStyle = 'rgba(16,26,20,.88)'; ctx.fillRect(x - w, y - f * .75, w * 2, f * 1.5); ctx.fillStyle = GLOW[q.k] || GLOW.dribble; ctx.fillRect(x - w, y + f * .75 - .35, w * 2, .35); ctx.fillText(q.n, x, y); ctx.globalAlpha = 1;
+      }
+    }
     function size() {
       const w = canvas.clientWidth || 800, d = Math.min(window.devicePixelRatio || 1, 2), pw = Math.round(w * d), ph = Math.round(w * (H + PAD * 2) / (W + PAD * 2) * d);
       if (canvas.width === pw && canvas.height === ph && bg) return;
@@ -40,12 +72,13 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const owner = M.ball.owner; let i = 0; const dots = [];
       for (const s of M.sides) for (const a of s.pl) { const p = prev ? prev[i] : a; i++; if (!a.sent) dots.push([a, L(p.x, a.x), L(p.y, a.y), M.slotOf(a).role === 'GK']); }
+      const now = performance.now(); under(M, dots, R, now);
       for (const [, x, y] of dots) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x + .3, y + R * .75, R * .95, R * .5, 0, 0, 7); ctx.fill(); }
       for (const [a, x, y, gk] of dots) {
         const c = gk ? kit[a.side].gk : kit[a.side].c;
         const sp = M.sides[a.side].sp[a.p.id], live = a.hot > 0 || a.wall > 0;
         if (live || sp && sp.arm) { // 필살기: 준비 중이면 얇은 금색 점선, 발동 중이면 퍼지는 금색 빛
-          const w = (M.tick % 24) / 24; ctx.strokeStyle = '#ffd23d';
+          const w = (M.tick % 24) / 24; ctx.strokeStyle = GLOW[a.p.sp.k] || '#ffd23d';
           if (live) { ctx.fillStyle = 'rgba(255,210,61,.35)'; ctx.beginPath(); ctx.arc(x, y, R + 1.3, 0, 7); ctx.fill(); ctx.globalAlpha = 1 - w; ctx.lineWidth = .5; ctx.beginPath(); ctx.arc(x, y, R + .8 + w * 3, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
           else { ctx.lineWidth = .4; ctx.setLineDash([.9, .7]); ctx.beginPath(); ctx.arc(x, y, R + 1.1, w * 2, w * 2 + 6.3); ctx.stroke(); ctx.setLineDash([]); }
         }
@@ -61,7 +94,7 @@
       const fl = M.shotInfo && M.shotInfo();
       if (fl) { const d = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1; for (let j = 7; j > 0; j--) { ctx.fillStyle = `rgba(255,${120 + j * 14},40,${.75 - j * .09})`; ctx.beginPath(); ctx.arc(bx - b.vx / d * j * .8, by - z * .55 - b.vy / d * j * .8, 1.25 - j * .1, 0, 7); ctx.fill(); } }
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(bx + .15 + z * .2, by + .35 + z * .1, .7, .42, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111'; ctx.lineWidth = .2; ctx.beginPath(); ctx.arc(bx, by - z * .55, br, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111'; ctx.lineWidth = .2; ctx.beginPath(); ctx.arc(bx, by - z * .55, br, 0, 7); ctx.fill(); ctx.stroke(); over(dots, R, now);
     };
   }
   window.FMView = { View, kits, textOn };

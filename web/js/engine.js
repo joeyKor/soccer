@@ -23,8 +23,10 @@
   const CLASH = root.CLASH_TEST === undefined ? .6 : root.CLASH_TEST;
   const EVEN = root.EVEN_TEST || { mentality: [.4, 0, -.9], press: [0, 0, 0], passing: [-.6, 0, 1.5] };
   /* 레전드 필살기. 한 경기에 USES번. 명령 {type:'skill', side, id}로 준비하면 알맞은 순간에 저절로 나간다
-   * shot: 강한 슛을 막을 확률을 줄이는 정도, gift: 받은 동료의 슛, wall/engine: 지속 시간(틱), up: 팀 능력 상승 */
-  const USES = 2, SK = root.SKILL_TEST || { shot: .45, head: .42, run: .28, gift: .2, wall: 1200, guard: 3.5, engine: 900, up: 3.2 };
+   * shot: 강한 슛을 막을 확률을 줄이는 정도, gift: 받은 동료의 슛, again: 막힌 필살기 슛이 코너킥 대신 동료에게 튕길 확률, wall/engine: 지속 시간(틱), up: 팀 능력 상승 */
+  const USES = 2, SK = root.SKILL_TEST || { shot: .45, head: .42, run: .28, gift: .2, again: .5, wall: 1200, guard: 3.5, engine: 900, up: 3.2 };
+  /** 선방 필살기가 필살기 슛을 확실히 막을 확률: 두 선수 몸값을 더한 것 중 골키퍼의 몫 (보통 슛은 늘 막는다) */
+  const guard = (keeper, shooter) => keeper > 0 && shooter > 0 ? keeper / (keeper + shooter) : .5;
   const FORMATIONS = {
     '4-3-3': [S('GK', .03, .5), S('LB', .22, .14), S('CB', .16, .37), S('CB', .16, .63), S('RB', .22, .86), S('DM', .38, .5), S('CM', .5, .3), S('CM', .5, .7), S('LW', .74, .14), S('ST', .82, .5), S('RW', .74, .86)],
     '4-4-2': [S('GK', .03, .5), S('LB', .21, .14), S('CB', .16, .37), S('CB', .16, .63), S('RB', .21, .86), S('LW', .55, .12), S('CM', .44, .38), S('CM', .44, .62), S('RW', .55, .88), S('ST', .8, .38), S('ST', .8, .62)],
@@ -148,12 +150,12 @@
       const s = a.side, x = fx(s, a.x), gc = goalChance(a); if (isGK(a)) return false;
       const head = x > 52 && live(s).find(m => m !== a && armed(m, 'header') && fx(s, m.x) > W - 34 && len(m.x - a.x, m.y - a.y) > 4);
       if (head) { fire(head); kill(a, head, W - 7, CY + (head.y - CY) * .35, true, SK.head * head.p.sp.v); return true; }
-      if (armed(a, 'power') && gc > .012) { fire(a); shoot(a, false, false, SK.shot * a.p.sp.v); return true; }
+      if (armed(a, 'power') && gc > .012) { fire(a); a.by = null; shoot(a, false, false, SK.shot * a.p.sp.v); return true; }
       if (armed(a, 'pass') && x > 26) {
         const m = live(s).filter(q => q !== a && !isGK(q) && fx(s, q.x) > x - 4).sort((p, q) => fx(s, q.x) + at(q, 'sho') * .5 - Math.abs(q.y - CY) * .5 - (fx(s, p.x) + at(p, 'sho') * .5 - Math.abs(p.y - CY) * .5) || p.slot - q.slot)[0];
         if (m) { fire(a); kill(a, m, W - 13, CY + (m.y - CY) * .6, false, SK.gift * a.p.sp.v); return true; }
       }
-      if (armed(a, 'dribble') && x > 32) { fire(a); a.hot = Math.round(300 * a.p.sp.v); a.hotV = SK.run * a.p.sp.v; }
+      if (armed(a, 'dribble') && x > 32) { fire(a); a.by = null; a.hot = Math.round(300 * a.p.sp.v); a.hotV = SK.run * a.p.sp.v; }
       if (a.hot > 0) {
         if (gc > .22 || gc > .08 && a.hot < 30) { const v = a.hotV; a.hot = 0; shoot(a, false, false, v); return true; }
         a.drX = fx(s, Math.min(x + 9, W - 6)); a.drY = clamp(a.y + clamp(CY - a.y, -5, 5), 2, H - 2); a.think = 5; return true;
@@ -369,7 +371,7 @@
       ball.last = a; a.run = 0;
       a.drX = clamp(a.x + dirOf(a.side) * 4, 2, W - 2); a.drY = a.y;
       a.think = 5 + Math.floor(rng() * 7);
-      if (f && f.sure && f.to === a) { if (f.head) return shoot(a, true, false, f.v); a.hot = 170; a.hotV = f.v; a.think = 1; return; }
+      if (f && f.sure && f.to === a) { a.by = f.head ? null : f.from.p; if (f.head) return shoot(a, true, false, f.v); a.hot = 170; a.hotV = f.v; a.think = 1; return; }
       const gx = fx(a.side, a.x);
       if (f && f.loft && gx > W - 15 && Math.abs(a.y - CY) < 11 && a.side === f.side) shoot(a, true);
     }
@@ -440,7 +442,7 @@
       const D = Math.max(len(gx - a.x, ey - a.y), .5);
       const xg = pen ? .76 : pow ? .5 : clamp(goalChance(a) * .62 * (head ? .6 : 1) * (1 - pr * .15), .01, .7);
       ball.owner = null; ball.mode = 'shot'; ball.x = a.x; ball.y = a.y; ball.vx = (gx - a.x) / D * sp; ball.vy = (ey - a.y) / D * sp;
-      flight = { kind: 'shot', side: s, from: a, assist: prevPasser && prevPasser.side === s && prevPasser !== a ? prevPasser : null, ex: gx, ey, ez, t: 0, T: D / sp, d, tried: {}, pen: !!pen, sk, sp, xg, pow: pow || 0 };
+      flight = { kind: 'shot', side: s, from: a, assist: prevPasser && prevPasser.side === s && prevPasser !== a ? prevPasser : null, ex: gx, ey, ez, t: 0, T: D / sp, d, tried: {}, pen: !!pen, sk, sp, xg, pow: pow || 0, worth: pow ? (a.by || a.p).value : 0 }; // worth: 필살기를 쓴 선수(패스라면 패스한 선수)의 몸값
       const st = sides[s].stats; st.shots++; st.xg += xg; ps(a).shots++; ball.last = a; a.stun = 6;
       flight.ev = ev('shot', s, a, { head, pen: !!pen, xg, d: Math.round(d) });
     }
@@ -456,6 +458,7 @@
     }
     function shotArrives() {
       const f = flight, s = f.side, g = keeper(1 - s), on = Math.abs(f.ey - CY) < GOAL && f.ez < 2.44;
+      if (!on && f.pow) { parried(f, g); return second(f, g); }
       if (!on) {
         f.ev.result = Math.abs(Math.abs(f.ey - CY) - GOAL) < .18 && f.ez < 2.5 ? 'post' : 'off';
         if (f.ev.result === 'post') return loose(-dirOf(s) * (7 + rng() * 5), (rng() - .5) * 12);
@@ -465,14 +468,24 @@
       let p = .97 + (skill - 78) * .0105 - reach * .145 - (f.sp - 24) * .018 - Math.max(0, 15 - f.d) * .024 - (f.sk - 78) * .003 - (f.ez > 1.7 ? .06 : 0);
       if (f.pen) p = .2 + (skill - 78) * .006;
       p = clamp(p, .05, .96); if (f.pow) p = clamp(Math.max(p, .7) * (1 - f.pow), .1, .9);
-      const sure = armed(g, 'save'); if (sure) fire(g);
+      const hit = armed(g, 'save'); if (hit) fire(g); const sure = hit && (!f.pow || rng() < guard(g.p.value, f.worth));
       if (rng() < p || sure) {
-        sides[s].stats.onTarget++; sides[1 - s].stats.saves++; const q = ps(g); q.saves++; q.r += .28; f.ev.result = 'save';
-        ev('save', 1 - s, g, { by: f.from.p.id });
+        parried(f, g); if (f.pow && !sure) return second(f, g);
         if (rng() < .5) { ball.x = g.x; ball.y = g.y; flight = null; take(g); g.think = 22; }
         else if (rng() < .6) cornerKick(s, f.ey > CY ? H : 0);
         else loose(-dirOf(s) * (5 + rng() * 6), (f.ey > CY ? 1 : -1) * (3 + rng() * 7));
       } else goal(f);
+    }
+    function parried(f, g) {
+      const s = f.side; sides[s].stats.onTarget++; sides[1 - s].stats.saves++; const q = ps(g); q.saves++; q.r += .28; f.ev.result = 'save';
+      ev('save', 1 - s, g, { by: f.from.p.id });
+    }
+    /** 막힌 필살기 슛: 골키퍼가 잡지 못하고 코너킥이 되거나, 가까운 동료 쪽으로 튕긴다 (상대도 필살기로 막으면 해당 없음) */
+    function second(f, g) {
+      const s = f.side; if (rng() >= SK.again) return cornerKick(s, f.ey > CY ? H : 0);
+      const px = fx(s, W - 9), m = live(s).filter(a => !isGK(a)).sort((a, b) => len(a.x - px, a.y - CY) - len(b.x - px, b.y - CY) || a.slot - b.slot)[0];
+      ball.x = fx(s, W - 2.5); ball.y = clamp(f.ey, CY - GOAL, CY + GOAL); g.stun = Math.max(g.stun, 8);
+      const dx = (m ? m.x : px) - ball.x, dy = (m ? m.y : CY) - ball.y, d = len(dx, dy) || 1, v = clamp(d * .045 / DT, 6, 16); loose(dx / d * v, dy / d * v);
     }
     function cornerKick(s, y) {
       sides[s].stats.corners++; stop('corner', s, fx(s, W - .4), y > CY ? H - .4 : .4, 44);
@@ -638,5 +651,5 @@
     return M;
   }
 
-  root.FM = { drop, fresh, TIRED, COST, USES, clash, FORMATIONS, star, fit, autoPick, Match, makeRng, TICKS, HALF_TICKS, MAX_SUBS, W, H };
+  root.FM = { guard, drop, fresh, TIRED, COST, USES, clash, FORMATIONS, star, fit, autoPick, Match, makeRng, TICKS, HALF_TICKS, MAX_SUBS, W, H };
 })(typeof window !== 'undefined' ? window : globalThis);
