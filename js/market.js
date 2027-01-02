@@ -1,6 +1,6 @@
 /* 이적 시장과 돈 (화면과 분리).
  * 시즌 객체에 이어지는 값: money{팀:유로}, moved{선수:팀}, nos{선수:등번호}, ledger[내 팀 장부], hist[지난 시즌], market(열려 있을 때만)
- * legends{레전드: {left 남은 리그 경기, no 등번호, g 골, a 도움}}, legLog[전당으로 돌아간 기록]
+ * legends{레전드: {left 남은 리그 경기, no 등번호, g 골, a 도움}}, legLog[레전드 센터로 돌아간 기록], hof[명예의 전당: 끝난 리그마다 한 칸]
  * 나이와 능력치는 바뀌지 않는다. 장부의 src: start 시작 자금, prize 상금, sale 판매, buy 영입, legend 레전드, quiz 문제 풀이(나중에 연결), match 리그 한 경기(parts에 fee 수당, gate 입장료, wage 주급), wage 밀린 주급
  * debt 밀린 주급, fee{w,d} 이번 시즌에 이미 수당을 받은 승과 무 */
 (function (root) {
@@ -69,9 +69,28 @@
     if (used[p.no]) { let n = 2; while (used[n]) n++; p.no = n; } s.nos[p.id] = p.no;
   }
 
+  /* ---------- 명예의 전당: 끝난 리그의 우승팀, 득점왕, 도움왕 ----------
+   * 한 칸 = { k 시즌 구별값, me 내 팀, rank 내 순위, champ 우승팀, pts 우승 승점(모르면 null), g·a { n 기록, l [[선수, 팀]], more 더 있는 공동 1위 수 } 또는 null }. 새 리그를 시작해도 이어진다 */
+  const KEEP = 300, whole = (v, a) => Number.isInteger(v) && v >= a, tid = t => TEAMS.some(q => q.id === t);
+  const okTop = t => t === null || !!t && whole(t.n, 1) && whole(t.more, 0) && Array.isArray(t.l) && t.l.length > 0 && t.l.length <= 3 && t.l.every(q => Array.isArray(q) && !!byId(q[0]) && (q[1] === null || tid(q[1])));
+  const okHof = q => !!q && typeof q.k === 'string' && tid(q.me) && tid(q.champ) && whole(q.rank, 1) && q.rank <= TEAMS.length && (q.pts === null || whole(q.pts, 0)) && okTop(q.g) && okTop(q.a);
+  const keyOf = s => `${s.seed}-${s.no}`;
+  function best(s, key, old) { // 공동 1위는 세 명까지 적는다. old: 이적이 끝난 뒤라 그때의 팀을 알 수 없다
+    const l = League.leaders(s, key, 999).filter(q => q.rank === 1); if (!l.length) return null;
+    return { n: l[0].n, l: l.slice(0, 3).map(({ id }) => { const p = byId(id); return [id, p.legend ? s.me : old ? null : s.moved[id] || p.team0 || p.team]; }), more: Math.max(0, l.length - 3) };
+  }
+  /** 지금까지의 기록. 리그가 끝났는데 아직 없으면 적는다. 예전 저장은 지난 시즌 기록(도움왕 없음)으로 채운다 */
+  function honors(s) {
+    if (!Array.isArray(s.hof)) s.hof = s.hist.filter(q => q && tid(q.champ) && !(s.market && q.no === s.no)).map(q => ({ k: `old-${q.no}`, me: s.me, rank: q.rank, champ: q.champ, pts: q.rank === 1 ? q.pts : null, g: q.top && byId(q.top) && q.goals > 0 ? { n: q.goals, l: [[q.top, null]], more: 0 } : null, a: null }));
+    s.hof = s.hof.filter(okHof);
+    if (League.done(s) && !s.hof.some(q => q.k === keyOf(s))) { const T = League.table(s); s.hof.push({ k: keyOf(s), me: s.me, rank: T.findIndex(r => r.id === s.me) + 1, champ: T[0].id, pts: T[0].pts, g: best(s, 'goals', !!s.market), a: best(s, 'assists', !!s.market) }); }
+    if (s.hof.length > KEEP) s.hof = s.hof.slice(-KEEP);
+    return s.hof;
+  }
+
   /** 시즌을 마감하고 시장을 연다. 상금은 여기서 한 번만 지급된다. */
   function open(s) {
-    if (s.market || !League.done(s)) return false;
+    if (s.market || !League.done(s)) return false; honors(s);
     const T = League.table(s), rank = T.findIndex(r => r.id === s.me) + 1, top = League.leaders(s, 'goals', 1)[0];
     T.forEach((r, i) => {
       const q = income(r, i + 1), f = s.fee || { w: 0, d: 0 };
@@ -149,7 +168,7 @@
     if (p.team !== s.me || sellBlocked(s, p)) return false; const b = bids(s, p).find(q => q.team === to); if (!b) return false;
     s.money[to] -= b.amt; earn(s, 'sale', b.amt, `${p.short} 판매`); move(s, p, to); s.market.done[p.id] = 1; return true;
   }
-  /* ---------- 명예의 전당: 리그 52경기 대여 ---------- */
+  /* ---------- 레전드 센터: 리그 52경기 대여 ---------- */
   function hireBlocked(s, p) {
     if (s.legends[p.id]) return `함께하는 중이에요. 리그 ${s.legends[p.id].left}경기가 남았어요.`;
     if (Object.keys(s.legends).length >= LEG_MAX) return `레전드는 한 번에 ${LEG_MAX}명까지 함께할 수 있어요.`;
@@ -176,7 +195,7 @@
     }
   }
   /** 시장을 닫고 다음 시즌을 만든다 */
-  function next(s, seed) { const n = League.create(s.me, seed, s.no + 1); for (const k of ['money', 'moved', 'nos', 'ledger', 'hist', 'legends', 'legLog']) n[k] = s[k]; if (s.debt) n.debt = s.debt; if (s.tk) n.tk = s.tk; return n; }
+  function next(s, seed) { const n = League.create(s.me, seed, s.no + 1); for (const k of ['money', 'moved', 'nos', 'ledger', 'hist', 'legends', 'legLog']) n[k] = s[k]; if (s.debt) n.debt = s.debt; if (s.tk) n.tk = s.tk; n.hof = honors(s); return n; }
 
-  root.Market = { TICKET, HOLD, USE, tickets, ticketBlocked, buyTicket, useTicket, CAP, GATE, wage, wages, payday, book, full, STAKES, odds, reward, bet, settle, START, LEG_GAMES, LEG_MAX, hireBlocked, hire, afterRound, own, MIN, MAX, TRIES, UNIT, career, apply, earn, income, open, ask, blocked, offer, bids, sellBlocked, sell, next, squad, lineup, gain, unit, group };
+  root.Market = { honors, TICKET, HOLD, USE, tickets, ticketBlocked, buyTicket, useTicket, CAP, GATE, wage, wages, payday, book, full, STAKES, odds, reward, bet, settle, START, LEG_GAMES, LEG_MAX, hireBlocked, hire, afterRound, own, MIN, MAX, TRIES, UNIT, career, apply, earn, income, open, ask, blocked, offer, bids, sellBlocked, sell, next, squad, lineup, gain, unit, group };
 })(typeof window !== 'undefined' ? window : globalThis);

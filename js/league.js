@@ -22,11 +22,11 @@
     Market.earn(s, 'start', Market.START, '시작 자금'); // 다음 시즌은 Market.next가 지난 돈으로 덮어쓰므로 새 리그에만 들어간다
     return s;
   }
-  /** 예전 저장(v1 이적 시장 없음, v2 명예의 전당 없음, v3 체력 없음)을 이어서 쓸 수 있게 바꾼다 */
+  /** 예전 저장(v1 이적 시장 없음, v2 레전드 없음, v3 체력 없음)을 이어서 쓸 수 있게 바꾼다 */
   function upgrade(s) {
     if (!s || !(s.v >= 1 && s.v < VERSION)) return s;
     const n = Object.assign({}, Market.career(), { cond: {} }, s, { v: VERSION }), leg = id => LEGENDS.some(p => p.id === id);
-    // 명예의 전당에서 빠진 선수를 데려온 상태였다면 낸 돈을 돌려준다
+    // 레전드 센터에서 빠진 선수를 데려온 상태였다면 낸 돈을 돌려준다
     const old = { leg_leewj: '이운재', leg_hongmb: '홍명보', leg_leeyp: '이영표' }, gone = Object.keys(n.legends).filter(id => !leg(id));
     if (gone.length) {
       n.legends = Object.assign({}, n.legends); n.money = Object.assign({}, n.money); n.ledger = n.ledger.slice();

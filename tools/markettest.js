@@ -30,3 +30,11 @@ const o=League.create('che',5);o.v=1;for(const k of['money','moved','nos','ledge
 console.log('통과',JSON.stringify(st),((Date.now()-t0)/1000).toFixed(1)+'초');
 for(const r of[1,7,14])console.log(r+'위 수입(8승6무)',sum(Market.income({w:8,d:6},r))/1e6+'M');
 console.log([95,91,88,85,82,80,77,75,72,70,67].map(o=>o+':'+PLAYERS.filter(p=>p.ovr===o).slice(0,1).map(p=>p.value/1e6+'M')).join(' '));
+
+// 명예의 전당: 끝난 리그마다 한 칸, 두 번 적히지 않고, 예전 저장과 새 리그에서도 이어진다
+{const R0=League.ROUNDS,end=(s,g,a)=>{s.results=s.fixtures.map(r=>r.map(m=>[m[0]===s.me?3:0,m[1]===s.me?3:0]));s.round=R0;s.goals=g;s.assists=a;return s},P=i=>PLAYERS.filter(p=>p.team0==='bar'&&p.roles[0]!=='GK')[i].id;
+ let s=end(League.create('seo',11),{[P(0)]:9,[P(1)]:9,leg_messi:4},{leg_messi:7,[P(0)]:2});Market.apply(s);assert.equal(Market.honors(s).length,1);assert.equal(Market.honors(s).length,1);assert(Market.open(s));const h=s.hof[0];assert.equal(s.hof.length,1);
+ assert.equal(h.champ,'seo');assert.equal(h.rank,1);assert.equal(h.pts,78);assert.equal(h.g.n,9);assert.equal(h.g.l.length,2);assert.equal(h.g.l[0][1],'bar');assert.deepEqual(h.a,{n:7,l:[['leg_messi','seo']],more:0});
+ s=Market.next(JSON.parse(JSON.stringify(s)),12);assert(League.valid(s)&&s.hof.length===1&&Market.honors(s).length===1);end(s,{},{});Market.apply(s);assert(Market.open(s));assert.equal(s.hof.length,2);assert.equal(s.hof[1].g,null);
+ const o=JSON.parse(JSON.stringify(s));delete o.hof;o.hist[0].top=P(0);o.hist[0].goals=9;assert.deepEqual(Market.honors(o).map(q=>[q.champ,q.g&&q.g.n,q.a]),[['seo',9,null],['seo',null,null]]);
+ o.hof=[{k:'x',me:'seo',champ:'<b>',rank:1,pts:1,g:null,a:null},5,null];assert.equal(Market.honors(o).length,1);Market.apply(null);console.log('명예의 전당 통과')}

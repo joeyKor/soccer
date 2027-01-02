@@ -76,5 +76,5 @@ for l in T.split('\n'):
     out.append(dict(id=pid,team='leg',legend=1,no=int(no),name=nm,short=sh,nation=na,roles=ro.split('/'),ovr=ov,**a,value=int(pr)*10000,sp=dict(zip('knvt',SP[i]))));c=m['cred'];cred.append([pid,nm,c['a'][:90] or '작자 미상',c['l'],c['u'],c['s']])
 assert len(out)==30 and len({p['id'] for p in out})==30
 D=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
-open(f'{R}/data/legends.js','w',encoding='utf8').write("// 명예의 전당. value는 리그 52경기 대여 가격(유로). 능력치는 전성기를 생각해 정한 게임용 추정치입니다.\nconst LEGEND_TEAM = "+D(dict(id='leg',name='레전드 올스타',nation='명예의 전당',c1='#1d1a14',c2='#d9a520',formation='4-3-3'))+";\nconst LEGENDS = [\n"+',\n'.join(map(D,out))+'\n];\nconst LEGEND_CREDITS = [\n'+',\n'.join(map(D,cred))+'\n];\n')
+open(f'{R}/data/legends.js','w',encoding='utf8').write("// 레전드 센터. value는 리그 52경기 대여 가격(유로). 능력치는 전성기를 생각해 정한 게임용 추정치입니다.\nconst LEGEND_TEAM = "+D(dict(id='leg',name='레전드 올스타',nation='레전드 센터',c1='#1d1a14',c2='#d9a520',formation='4-3-3'))+";\nconst LEGENDS = [\n"+',\n'.join(map(D,out))+'\n];\nconst LEGEND_CREDITS = [\n'+',\n'.join(map(D,cred))+'\n];\n')
 print('레전드',len(out),'가격',min(p['value'] for p in out),max(p['value'] for p in out))

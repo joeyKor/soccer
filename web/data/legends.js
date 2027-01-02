@@ -1,5 +1,5 @@
-// 명예의 전당. value는 리그 52경기 대여 가격(유로). 능력치는 전성기를 생각해 정한 게임용 추정치입니다.
-const LEGEND_TEAM = {"id":"leg","name":"레전드 올스타","nation":"명예의 전당","c1":"#1d1a14","c2":"#d9a520","formation":"4-3-3"};
+// 레전드 센터. value는 리그 52경기 대여 가격(유로). 능력치는 전성기를 생각해 정한 게임용 추정치입니다.
+const LEGEND_TEAM = {"id":"leg","name":"레전드 올스타","nation":"레전드 센터","c1":"#1d1a14","c2":"#d9a520","formation":"4-3-3"};
 const LEGENDS = [
 {"id":"leg_yashin","team":"leg","legend":1,"no":1,"name":"레프 야신","short":"야신","nation":"소련","roles":["GK"],"ovr":96,"pac":62,"sho":30,"pas":74,"def":52,"sta":82,"gk":96,"value":60000000,"sp":{"k":"save","n":"검은 거미손","v":1.0,"t":"다음 유효 슛 하나를 반드시 막아요. 상대의 필살기 슛은 몸값이 비싼 쪽이 이기기 쉬워요."}},
 {"id":"leg_buffon","team":"leg","legend":1,"no":1,"name":"잔루이지 부폰","short":"부폰","nation":"이탈리아","roles":["GK"],"ovr":95,"pac":56,"sho":28,"pas":76,"def":52,"sta":82,"gk":95,"value":50000000,"sp":{"k":"save","n":"철벽 선방","v":1.0,"t":"다음 유효 슛 하나를 반드시 막아요. 상대의 필살기 슛은 몸값이 비싼 쪽이 이기기 쉬워요."}},
