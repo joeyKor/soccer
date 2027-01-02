@@ -295,3 +295,5 @@ body:has(.pk-top) #top{display:none}#app:has(.pk-top) #pu{display:none}.pk-top{f
 #try{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#5b2a86;color:#fff;padding:8px 20px;position:sticky;top:0;z-index:20}#try[hidden]{display:none}#try b{font-size:17px}#try .btn{padding:6px 12px;white-space:nowrap}#try .btn,.hire [data-a=bye]{color:var(--ink)}.hire [data-a=bye]{margin-top:8px}
 .tryr{margin:12px 0}.tryr .btn{border:2px solid #5b2a86;color:#5b2a86;font-weight:700}.tryb{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}.tryb p{margin:4px 0 10px}
 @media(max-width:620px){#try{padding:7px 12px}#try span span{font-size:13px;display:block}}
+/* 컴퓨터 팀의 레전드 */
+.lc em.rv{display:block;font-style:normal;font-size:13px;font-weight:700;color:#fff;background:#8a2f1d;border-radius:20px;padding:2px 8px;margin-bottom:3px;word-break:keep-all}.rvn{display:flex;align-items:center;gap:14px;background:#1d1a14;color:#f6e7bd;border:2px solid #b98a12;border-radius:12px;padding:10px 14px;margin:0 0 12px}.rvn .av{width:60px;height:60px;font-size:20px;flex:none}.rvn b{color:#ffd76a}.rvn p{margin:3px 0 0;font-size:14px}

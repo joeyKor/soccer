@@ -38,7 +38,7 @@
   function valid(s) {
     return !!s && s.v === VERSION && (s.debt === undefined || Number.isFinite(s.debt) && s.debt >= 0) && (s.fee === undefined || !!s.fee && Number.isInteger(s.fee.w) && Number.isInteger(s.fee.d)) && !!team(s.me) && Array.isArray(s.fixtures) && s.fixtures.length === ROUNDS && s.fixtures.every(r => r.length === GAMES && r.every(m => team(m[0]) && team(m[1])))
       && Array.isArray(s.results) && s.round === s.results.length && s.round <= ROUNDS && !!s.cur && !!s.goals && !!s.assists && !!s.cond
-      && !!s.money && TEAMS.every(t => s.money[t.id] >= 0) && !!s.moved && Object.keys(s.moved).every(id => PLAYERS.some(p => p.id === id) && team(s.moved[id])) && !!s.nos && Array.isArray(s.ledger) && Array.isArray(s.hist) && !!s.legends && Object.keys(s.legends).every(id => LEGENDS.some(p => p.id === id)) && Array.isArray(s.legLog) && (!s.market || done(s) || !!s.try);
+      && !!s.money && TEAMS.every(t => s.money[t.id] >= 0) && !!s.moved && Object.keys(s.moved).every(id => PLAYERS.some(p => p.id === id) && team(s.moved[id])) && !!s.nos && Array.isArray(s.ledger) && Array.isArray(s.hist) && !!s.legends && Object.keys(s.legends).every(id => LEGENDS.some(p => p.id === id)) && Array.isArray(s.legLog) && Market.okRivals(s) && (!s.market || done(s) || !!s.try);
   }
   const done = s => s.round >= s.fixtures.length;
   const myIndex = s => s.fixtures[s.round].findIndex(m => m.indexOf(s.me) >= 0);

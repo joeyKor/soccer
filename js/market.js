@@ -1,6 +1,6 @@
 /* 이적 시장과 돈 (화면과 분리).
  * 시즌 객체에 이어지는 값: money{팀:유로}, moved{선수:팀}, nos{선수:등번호}, ledger[내 팀 장부], hist[지난 시즌], market(열려 있을 때만)
- * legends{레전드: {left 남은 리그 경기, no 등번호, g 골, a 도움}}, legLog[레전드 센터로 돌아간 기록], hof[명예의 전당: 끝난 리그마다 한 칸]
+ * legends{레전드: {left 남은 리그 경기, no 등번호, g 골, a 도움}}, rivals{레전드: {team 데려간 컴퓨터 팀, no, paid 낸 돈}}(없을 수도 있다), legLog[레전드 센터로 돌아간 기록], hof[명예의 전당: 끝난 리그마다 한 칸]
  * 나이와 능력치는 바뀌지 않는다. 장부의 src: start 시작 자금, prize 상금, sale 판매, buy 영입, legend 레전드, quiz 문제 풀이(나중에 연결), match 리그 한 경기(parts에 fee 수당, gate 입장료, wage 주급), wage 밀린 주급
  * debt 밀린 주급, fee{w,d} 이번 시즌에 이미 수당을 받은 승과 무 */
 (function (root) {
@@ -33,7 +33,7 @@
   /** 선수들의 현재 소속과 등번호를 시즌에 맞춘다. null이면 원래 소속 */
   function apply(s) {
     PLAYERS.forEach(p => { if (p.team0 === undefined) { p.team0 = p.team; p.no0 = p.no; } p.team = s && s.moved[p.id] || p.team0; p.no = s && s.nos[p.id] || p.no0; });
-    LEGENDS.forEach(p => { if (p.no0 === undefined) p.no0 = p.no; const l = s && s.legends[p.id]; p.team = l ? s.me : 'leg'; p.no = l ? l.no : p.no0; });
+    LEGENDS.forEach(p => { if (p.no0 === undefined) p.no0 = p.no; const l = s && s.legends[p.id], r = s && s.rivals && s.rivals[p.id]; p.team = l ? s.me : r ? r.team : 'leg'; p.no = l ? l.no : r ? r.no : p.no0; });
   }
   function log(s, src, amt, text, parts) { const q = { no: s.no, src, amt, text }; if (parts) q.parts = parts; s.ledger.unshift(q); s.ledger.length = Math.min(s.ledger.length, 300); }
   /** 돈이 들어오는 유일한 통로. 문제 풀이 보상도 earn(s, 'quiz', 금액, 설명)으로 넣으면 된다. 밀린 주급이 있으면 먼저 갚는다 */
@@ -77,7 +77,7 @@
   const keyOf = s => `${s.seed}-${s.no}`;
   function best(s, key, old) { // 공동 1위는 세 명까지 적는다. old: 이적이 끝난 뒤라 그때의 팀을 알 수 없다
     const l = League.leaders(s, key, 999).filter(q => q.rank === 1); if (!l.length) return null;
-    return { n: l[0].n, l: l.slice(0, 3).map(({ id }) => { const p = byId(id); return [id, p.legend ? s.me : old ? null : s.moved[id] || p.team0 || p.team]; }), more: Math.max(0, l.length - 3) };
+    return { n: l[0].n, l: l.slice(0, 3).map(({ id }) => { const p = byId(id); return [id, p.legend ? s.legends[id] || !rivalOf(s, id) && !old ? s.me : old ? null : rivalOf(s, id).team : old ? null : s.moved[id] || p.team0 || p.team]; }), more: Math.max(0, l.length - 3) };
   }
   /** 지금까지의 기록. 리그가 끝났는데 아직 없으면 적는다. 예전 저장은 지난 시즌 기록(도움왕 없음)으로 채운다 */
   function honors(s) {
@@ -99,7 +99,7 @@
     });
     s.hist.push({ no: s.no, champ: T[0].id, rank, pts: T[rank - 1].pts, top: top ? top.id : null, goals: top ? top.n : 0 });
     s.market = { seed: (s.seed ^ 0x5F3759DF) >>> 0, tries: {}, best: {}, done: {}, news: [] };
-    aiDeals(s); return true;
+    rivalDeals(s, rank, T); aiDeals(s); return true;
   }
   /* ---------- 체험 모드 (관리자만): s.try가 있는 시즌에서만 된다. 진짜 리그와 따로 저장한다 ---------- */
   const TRY_CASH = 1000000000, TRY_AI = 150000000;
@@ -180,6 +180,26 @@
     if (p.team !== s.me || sellBlocked(s, p)) return false; const b = bids(s, p).find(q => q.team === to); if (!b) return false;
     s.money[to] -= b.amt; earn(s, 'sale', b.amt, `${p.short} 판매`); move(s, p, to); s.market.done[p.id] = 1; return true;
   }
+  /* ---------- 컴퓨터 팀의 레전드: 지난 시즌 RIVAL_TOP위 안의 컴퓨터 팀이 한 명씩, 한 시즌 동안 ----------
+   * 내 팀이 그 순위 안에 들었거나 레전드와 함께할 때만 한다. RIVAL_MAX보다 비싼 레전드는 사람 몫으로 남긴다 */
+  const RIVAL_TOP = 3, RIVAL_MAX = 60000000, rivalOf = (s, id) => s.rivals && s.rivals[id] || null;
+  const okRivals = s => s.rivals === undefined || !!s.rivals && typeof s.rivals === 'object' && Object.keys(s.rivals).every(id => { const r = s.rivals[id]; return LEGENDS.some(p => p.id === id) && !(s.legends && s.legends[id]) && !!r && r.team !== s.me && TEAMS.some(t => t.id === r.team) && Number.isInteger(r.no) && r.no > 0 && r.no < 1000 && Number.isFinite(r.paid) && r.paid >= 0; });
+  function rivalDeals(s, rank, T) {
+    Object.keys(s.rivals || {}).forEach(id => { const p = byId(id); if (p) { p.team = 'leg'; p.no = p.no0 || p.no; } }); s.rivals = {}; // 지난 시즌에 함께한 레전드는 돌아간다
+    if (rank > RIVAL_TOP && !Object.keys(s.legends).length) return;
+    const rng = FM.makeRng((s.market.seed ^ 0x2545F491) >>> 0);
+    T.slice(0, RIVAL_TOP).filter(r => r.id !== s.me).forEach(({ id: t }) => {
+      const line = lineup(t); let best = null, bv = 0;
+      for (const p of LEGENDS) { const w = rng(); if (p.team !== 'leg' || p.value > RIVAL_MAX || p.value > s.money[t]) continue; const v = gain(line, p) * (.5 + w); if (v > bv) { bv = v; best = p; } }
+      if (!best) return; const no = seat(s, best, t);
+      s.money[t] -= best.value; s.rivals[best.id] = { team: t, no, paid: best.value }; best.team = t; best.no = no; s.market.news.push({ id: best.id, from: 'leg', to: t, amt: best.value });
+    });
+  }
+  /** 레전드는 자기 번호를 쓰고, 그 번호를 쓰던 선수가 바꾼다 (레전드끼리 겹치면 나중에 온 쪽이 바꾼다) */
+  function seat(s, p, t) {
+    const used = {}; squad(t).forEach(q => used[q.no] = 1); const no = p.no0 || p.no; if (!used[no]) return no;
+    let n = 2; while (used[n]) n++; const q = squad(t).find(z => z.no === no); if (q.legend) return n; q.no = n; s.nos[q.id] = n; return no;
+  }
   /* ---------- 레전드 센터: 리그 52경기 대여 ---------- */
   function hireBlocked(s, p) {
     if (s.legends[p.id]) return `함께하는 중이에요. 리그 ${s.legends[p.id].left}경기가 남았어요.`;
@@ -190,11 +210,8 @@
   }
   function hire(s, p) {
     if (!p.legend || hireBlocked(s, p)) return false;
-    const used = {}; squad(s.me).forEach(q => used[q.no] = 1); let no = p.no0 || p.no;
-    if (used[no]) { // 레전드는 자기 번호를 쓰고, 그 번호를 쓰던 선수가 바꾼다 (레전드끼리 겹치면 나중에 온 쪽이 바꾼다)
-      let n = 2; while (used[n]) n++; const q = squad(s.me).find(z => z.no === no);
-      if (q.legend) no = n; else { q.no = n; s.nos[q.id] = n; }
-    }
+    const r = rivalOf(s, p.id); if (r) { s.money[r.team] += r.paid; delete s.rivals[p.id]; p.team = 'leg'; } // 컴퓨터 팀에 있던 레전드도 같은 값에 데려온다. 그 팀은 낸 돈을 돌려받는다
+    const no = seat(s, p, s.me);
     s.money[s.me] -= p.value; log(s, 'legend', -p.value, `레전드 ${p.short}`);
     s.legends[p.id] = { left: LEG_GAMES, no, g: 0, a: 0 }; p.team = s.me; p.no = no; return true;
   }
@@ -207,7 +224,7 @@
     }
   }
   /** 시장을 닫고 다음 시즌을 만든다 */
-  function next(s, seed) { const n = League.create(s.me, seed, s.no + 1); for (const k of ['money', 'moved', 'nos', 'ledger', 'hist', 'legends', 'legLog']) n[k] = s[k]; if (s.debt) n.debt = s.debt; if (s.tk) n.tk = s.tk; if (s.try) n.try = s.try; n.hof = honors(s); return n; }
+  function next(s, seed) { const n = League.create(s.me, seed, s.no + 1); for (const k of ['money', 'moved', 'nos', 'ledger', 'hist', 'legends', 'legLog']) n[k] = s[k]; if (s.debt) n.debt = s.debt; if (s.tk) n.tk = s.tk; if (s.try) n.try = s.try; if (s.rivals) n.rivals = s.rivals; n.hof = honors(s); return n; }
 
-  root.Market = { fill, openTry, dismiss, TRY_CASH, honors, TICKET, HOLD, USE, tickets, ticketBlocked, buyTicket, useTicket, CAP, GATE, wage, wages, payday, book, full, STAKES, odds, reward, bet, settle, START, LEG_GAMES, LEG_MAX, hireBlocked, hire, afterRound, own, MIN, MAX, TRIES, UNIT, career, apply, earn, income, open, ask, blocked, offer, bids, sellBlocked, sell, next, squad, lineup, gain, unit, group };
+  root.Market = { okRivals, rivalOf, RIVAL_MAX, fill, openTry, dismiss, TRY_CASH, honors, TICKET, HOLD, USE, tickets, ticketBlocked, buyTicket, useTicket, CAP, GATE, wage, wages, payday, book, full, STAKES, odds, reward, bet, settle, START, LEG_GAMES, LEG_MAX, hireBlocked, hire, afterRound, own, MIN, MAX, TRIES, UNIT, career, apply, earn, income, open, ask, blocked, offer, bids, sellBlocked, sell, next, squad, lineup, gain, unit, group };
 })(typeof window !== 'undefined' ? window : globalThis);
